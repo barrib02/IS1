@@ -16,5 +16,8 @@ public interface ResenaRepository extends JpaRepository<Resena, Long> {
     
     List<Resena> findByUsuarioId(Long usuarioId);
     
+    List<Resena> findByObraId(Long obraId);
+    
     void deleteByUsuarioId(Long usuarioId);
+    
 }

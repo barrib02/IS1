@@ -38,7 +38,9 @@ function crearUsuario(usuario) {
     return `
         <div class="lista">
             <span class="titulo">
-                ${usuario.username}
+                <a href="/usuario.html?id=${encodeURIComponent(usuario.id)}">
+                    ${Shelfie.esc(usuario.username)}
+                </a>
             </span>
         </div>
     `;

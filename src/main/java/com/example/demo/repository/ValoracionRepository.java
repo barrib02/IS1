@@ -26,4 +26,6 @@ public interface ValoracionRepository extends JpaRepository<Valoracion, Long> {
 	List<Valoracion> findByUsuarioId(Long usuarioId);
 	
 	void deleteByUsuarioId(Long usuarioId);
+	
+	List<Valoracion> findByObraId(Long obraId);
 }

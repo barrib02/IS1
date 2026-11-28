@@ -213,4 +213,13 @@ public class SocialService {
 		notificaciones.deleteAll(notificaciones.findByUsuarioIdAndEmisorIdAndTipo(destinatarioId, emisorId,
 				TIPO_SOLICITUD));
 	}
+	
+	// Lanza 403 si el solicitante no puede ver las listas de ese usuario.
+	public void comprobarAcceso(String emailSolicitante, Long id) {
+		exigirVerTodo(porEmail(emailSolicitante), porId(id));
+	}
+
+	public Long idDe(String email) {
+		return porEmail(email).getId();
+	}
 }

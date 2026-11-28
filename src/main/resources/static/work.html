@@ -55,6 +55,17 @@
 
 		<!-- Favoritos y listas, solo con sesión -->
 		<section id="acciones" class="tarjeta" hidden></section>
+
+		<section id="opinionesComunidad" class="tarjeta">
+
+			<h2>Opiniones de la comunidad</h2>
+
+			<div id="listaResenas"></div>
+
+			<button id="mostrarMasResenas" class="btn">Mostrar más</button>
+
+		</section>
+
 	</main>
 
 	<script>
@@ -94,6 +105,8 @@
         let resenaId = null;
         let estrellas = null;
         let tipoObra = null;
+        let todasLasResenas = [];
+        let visibles = 3;
 
         // Crea un elemento con texto seguro.
         function crear(etiqueta, texto, clase) {
@@ -884,8 +897,22 @@ async function cargarFichaRawg() {
             await Promise.all([
                 cargarInteracciones(),
                 pintarAcciones(),
+                cargarResenasComunidad(),
                 cargarProgreso()
             ]);
+            
+            document
+            .getElementById(
+                "mostrarMasResenas"
+            )
+            .addEventListener(
+                "click",
+                () => {
+
+                    visibles += 3;
+
+                    pintarResenas();
+                });
         }
 
         // ======================================================
@@ -995,6 +1022,45 @@ async function cargarFichaRawg() {
                     </button>
 
                     <p id="msg" class="msg" role="status"></p>
+                    
+                    <hr style="margin-top:20px">
+
+                    <section id="comentariosResena">
+
+                        <button
+                            type="button"
+                            class="btn"
+                            id="toggleComentarios">
+
+                            Leer comentarios ▼
+
+                        </button>
+
+                        <div
+                            id="zonaComentarios"
+                            hidden
+                            style="margin-top:15px">
+
+                            <div id="listaComentarios"></div>
+
+                            <textarea
+                                id="nuevoComentario"
+                                placeholder="Escribe un comentario...">
+                            </textarea>
+
+                            <button
+                                type="button"
+                                class="btn"
+                                id="publicarComentario">
+
+                                Publicar comentario
+
+                            </button>
+
+                        </div>
+
+                    </section>
+                    
                 </section>
             `;
 
@@ -1655,7 +1721,259 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
                 );
             }
         }
+        
+        async function cargarResenasComunidad() {
 
+            const r =
+                await Shelfie.api(
+                    "/api/obras/"
+                    + obraId
+                    + "/resenas"
+                );
+
+            if (!r.ok) {
+                return;
+            }
+
+            todasLasResenas = r.datos;
+
+            pintarResenas();
+        }
+
+        function pintarResenas() {
+
+            const contenedor =
+                document.getElementById(
+                    "listaResenas"
+                );
+
+            if (!contenedor) {
+                return;
+            }
+
+            contenedor.innerHTML = "";
+
+            todasLasResenas
+                .slice(0, visibles)
+                .forEach(r => {
+
+                    const div =
+                        document.createElement("div");
+
+                    div.className =
+                        "tarjeta";
+
+                    div.innerHTML =
+                        "<h3>"
+                        + "★".repeat(r.puntuacion)
+                        + "</h3>"
+                        + "<b>"
+                        + r.autor
+                        + "</b>"
+                        + "<p>"
+                        + r.texto
+                        + "</p>"
+                        + "<button "
+                        + "class='btn-sec like-btn' "
+                        + "onclick='darLike(" + r.valoracionId + ")'>"
+                        + "❤️ "
+                        + r.likes
+                        + "</button>"
+                        + "<button "
+                        + "class='btn' "
+                        + "onclick='abrirComentarios("
+                        + r.resenaId
+                        + ", this)'>"
+                        + "Leer comentarios ▼"
+                        + "</button>"
+                        + "<div id='comentarios-"
+                        + r.resenaId
+                        + "'></div>";
+
+                    contenedor.appendChild(div);
+                });
+        }
+        
+        function pintarResenas() {
+
+            const contenedor =
+                document.getElementById(
+                    "listaResenas"
+                );
+
+            contenedor.innerHTML = "";
+
+            todasLasResenas
+                .slice(0, visibles)
+                .forEach(r => {
+
+                    const div =
+                        document.createElement("div");
+
+                    div.className =
+                        "tarjeta";
+
+                    div.innerHTML =
+                        "<h3>"
+                        + "★".repeat(r.puntuacion)
+                        + "</h3>"
+                        + "<b>"
+                        + r.autor
+                        + "</b>"
+                        + "<p>"
+                        + r.texto
+                        + "</p>"
+                        + "<p>❤️ "
+                        + r.likes
+                        + "</p>"
+                        + `<button
+                                class="btn"
+                                onclick="abrirComentarios(${r.resenaId})">
+                                Leer comentarios ▼
+                           </button>`;
+
+                    contenedor.appendChild(div);
+                });
+        }
+        
+        async function darLike(valoracionId) {
+
+            try {
+
+                await Shelfie.api(
+                    "/api/valoraciones/"
+                    + valoracionId
+                    + "/like",
+                    {
+                        method: "POST"
+                    }
+                );
+
+                await cargarResenasComunidad();
+
+            } catch (error) {
+
+                console.error(error);
+            }
+        }
+        
+        async function abrirComentarios(
+        	    resenaId,
+        	    boton) {
+
+        	    const contenedor =
+        	        document.getElementById(
+        	            "comentarios-" + resenaId
+        	        );
+
+        	    if (contenedor.innerHTML.trim() !== "") {
+
+        	        contenedor.innerHTML = "";
+
+        	        return;
+        	    }
+
+        	    const comentarios =
+        	        await Shelfie.api(
+        	            "/api/resenas/"
+        	            + resenaId
+        	            + "/comentarios"
+        	        );
+
+        	    if (!comentarios.ok) {
+        	        return;
+        	    }
+
+        	    contenedor.innerHTML = "";
+
+        	    comentarios.datos
+        	        .forEach(c => {
+
+        	            const div =
+        	                document.createElement(
+        	                    "div"
+        	                );
+
+        	            div.className =
+        	                "tarjeta";
+
+        	            div.innerHTML =
+        	                "<b>"
+        	                + c.autor
+        	                + "</b>"
+        	                + "<p>"
+        	                + c.texto
+        	                + "</p>";
+
+        	            contenedor
+        	                .appendChild(div);
+        	        });
+
+        	    const formulario =
+        	        document.createElement("div");
+
+        	    formulario.innerHTML =
+        	        "<textarea id='textoComentario"
+        	        + resenaId
+        	        + "'></textarea>"
+        	        + "<br>"
+        	        + "<button "
+        	        + "class='btn' "
+        	        + "onclick='enviarComentario("
+        	        + resenaId
+        	        + ")'>"
+        	        + "Comentar"
+        	        + "</button>";
+
+        	    contenedor
+        	        .appendChild(formulario);
+        	}
+
+        async function enviarComentario(
+        	    resenaId) {
+
+        	    const texto =
+        	        document
+        	            .getElementById(
+        	                "textoComentario"
+        	                + resenaId
+        	            )
+        	            .value
+        	            .trim();
+
+        	    if (!texto) {
+        	        return;
+        	    }
+
+        	    const r =
+        	        await Shelfie.api(
+        	            "/api/resenas/"
+        	            + resenaId
+        	            + "/comentarios",
+        	            {
+        	                method: "POST",
+        	                headers: {
+        	                    "Content-Type":
+        	                        "application/json"
+        	                },
+        	                body: JSON.stringify({
+        	                    texto
+        	                })
+        	            }
+        	        );
+
+        	    if (r.ok) {
+
+        	        await abrirComentarios(
+        	            resenaId
+        	        );
+
+        	        await abrirComentarios(
+        	            resenaId
+        	        );
+        	    }
+        	}
+        
         // ======================================================
         // 7) FAVORITOS Y LISTAS
         // ======================================================

@@ -9,6 +9,9 @@ import com.example.demo.entity.Seguimiento;
 import com.example.demo.entity.Usuario;
 import com.example.demo.repository.SeguimientoRepository;
 import com.example.demo.repository.UsuarioRepository;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import com.example.demo.entity.PrivacidadPerfil;
 
 @Service
 public class SeguimientoService {
@@ -38,11 +41,18 @@ public class SeguimientoService {
 			return;
 		}
 
+		// NUEVO: solo se puede seguir directamente una cuenta pública.
+		// Las de "solo amigos" necesitan solicitud (POST /api/seguimiento/{id}).
+		if (seguido.getPrivacidadPerfil() != PrivacidadPerfil.PUBLICO) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN,
+					"Este perfil no admite seguimiento directo");
+		}
+
 		Seguimiento seguimiento = new Seguimiento(seguidor, seguido);
 
 		seguimientoRepository.save(seguimiento);
 	}
-
+	
 	public void dejarDeSeguir(Long seguidorId, Long seguidoId) {
 
 		Usuario seguidor = usuarioRepository.findById(seguidorId).orElseThrow();

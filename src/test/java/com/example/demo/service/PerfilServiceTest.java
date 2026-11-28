@@ -16,6 +16,10 @@ import com.example.demo.entity.Usuario;
 import com.example.demo.repository.UsuarioRepository;
 import com.example.demo.service.PerfilService;
 import com.example.demo.service.CloudinaryService;
+import java.util.List;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.test.util.ReflectionTestUtils;
+import com.example.demo.dto.UsuarioBusquedaDTO;
 
 class PerfilServiceTest {
 
@@ -364,6 +368,44 @@ class PerfilServiceTest {
 		assertThrows(IllegalArgumentException.class, () -> service.actualizarPrivacidad("prueba@test.com", null));
 
 		verifyNoInteractions(repo);
+	}
+	
+	@Test
+	void buscarUsuariosConTextoCortoNoConsultaLaBaseDeDatos() {
+
+		UsuarioRepository repo = mock(UsuarioRepository.class);
+		PerfilService service = new PerfilService(repo, mock(CloudinaryService.class));
+
+		assertTrue(service.buscarUsuarios("a", "alba@test.com").isEmpty());
+		assertTrue(service.buscarUsuarios("   ", "alba@test.com").isEmpty());
+		assertTrue(service.buscarUsuarios(null, "alba@test.com").isEmpty());
+
+		verifyNoInteractions(repo);
+	}
+
+	@Test
+	void buscarUsuariosIncluyePublicosYSoloAmigosYConvierteElResultado() {
+
+		UsuarioRepository repo = mock(UsuarioRepository.class);
+		PerfilService service = new PerfilService(repo, mock(CloudinaryService.class));
+
+		Usuario juan = new Usuario("Juan", "juan@test.com", "HASH");
+		ReflectionTestUtils.setField(juan, "id", 5L);
+		juan.setFotoPerfilUrl("https://cloudinary.com/juan.jpg");
+		juan.setPrivacidadPerfil(PrivacidadPerfil.SOLO_AMIGOS);
+
+		when(repo.buscarPorNombre("jua", "alba@test.com",
+				List.of(PrivacidadPerfil.PUBLICO, PrivacidadPerfil.SOLO_AMIGOS), PageRequest.of(0, 20)))
+				.thenReturn(List.of(juan));
+
+		// El texto se limpia de espacios antes de buscar.
+		List<UsuarioBusquedaDTO> resultado = service.buscarUsuarios("  jua  ", "alba@test.com");
+
+		assertEquals(1, resultado.size());
+		assertEquals(5L, resultado.get(0).getId());
+		assertEquals("Juan", resultado.get(0).getNombre());
+		assertEquals("https://cloudinary.com/juan.jpg", resultado.get(0).getFotoPerfilUrl());
+		assertEquals(PrivacidadPerfil.SOLO_AMIGOS, resultado.get(0).getPrivacidadPerfil());
 	}
 
 }

@@ -12,6 +12,8 @@ import com.example.demo.entity.Seguimiento;
 import com.example.demo.entity.Usuario;
 import com.example.demo.repository.SeguimientoRepository;
 import com.example.demo.repository.UsuarioRepository;
+import com.example.demo.entity.PrivacidadPerfil;
+import org.springframework.web.server.ResponseStatusException;
 
 class SeguimientoServiceTest {
 
@@ -229,6 +231,45 @@ class SeguimientoServiceTest {
         assertEquals(
                 "juan",
                 resultado.get(0).getUsername());
+    }
+    
+    @Test
+    void noPermiteSeguirDirectamentePerfilesNoPublicos() {
+
+        SeguimientoRepository seguimientoRepository =
+                mock(SeguimientoRepository.class);
+
+        UsuarioRepository usuarioRepository =
+                mock(UsuarioRepository.class);
+
+        SeguimientoService service =
+                new SeguimientoService(
+                        seguimientoRepository,
+                        usuarioRepository);
+
+        Usuario seguidor = new Usuario();
+
+        Usuario soloAmigos = new Usuario();
+        soloAmigos.setPrivacidadPerfil(PrivacidadPerfil.SOLO_AMIGOS);
+
+        Usuario privado = new Usuario();
+        privado.setPrivacidadPerfil(PrivacidadPerfil.PRIVADO);
+
+        when(usuarioRepository.findById(1L))
+                .thenReturn(Optional.of(seguidor));
+        when(usuarioRepository.findById(2L))
+                .thenReturn(Optional.of(soloAmigos));
+        when(usuarioRepository.findById(3L))
+                .thenReturn(Optional.of(privado));
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.seguir(1L, 2L));
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.seguir(1L, 3L));
+
+        verify(seguimientoRepository, never())
+                .save(any());
     }
 
 }

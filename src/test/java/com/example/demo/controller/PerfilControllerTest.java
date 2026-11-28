@@ -11,6 +11,8 @@ import com.example.demo.dto.PerfilResponse;
 import com.example.demo.dto.PrivacidadRequest;
 import com.example.demo.entity.PrivacidadPerfil;
 import com.example.demo.service.PerfilService;
+import java.util.List;
+import com.example.demo.dto.UsuarioBusquedaDTO;
 
 class PerfilControllerTest {
 
@@ -82,5 +84,27 @@ class PerfilControllerTest {
 		assertEquals(1L, resultado.getId());
 
 		verify(service).obtenerMiPerfil("prueba@test.com");
+	}
+	
+	@Test
+	void buscaUsuariosExcluyendoAlSolicitante() {
+
+		PerfilService service = mock(PerfilService.class);
+		PerfilController controller = new PerfilController(service);
+
+		Authentication auth = mock(Authentication.class);
+
+		when(auth.getName()).thenReturn("alba@test.com");
+
+		List<UsuarioBusquedaDTO> lista = List.of(new UsuarioBusquedaDTO(5L, "Juan", null, PrivacidadPerfil.PUBLICO));
+
+		when(service.buscarUsuarios("jua", "alba@test.com")).thenReturn(lista);
+
+		List<UsuarioBusquedaDTO> resultado = controller.buscarUsuarios("jua", auth);
+
+		assertEquals(1, resultado.size());
+		assertEquals("Juan", resultado.get(0).getNombre());
+
+		verify(service).buscarUsuarios("jua", "alba@test.com");
 	}
 }
