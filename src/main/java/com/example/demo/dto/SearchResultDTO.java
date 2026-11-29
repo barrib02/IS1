@@ -1,5 +1,7 @@
 package com.example.demo.dto;
 
+import java.util.List;
+
 public class SearchResultDTO {
 
 	private Long id;
@@ -14,6 +16,9 @@ public class SearchResultDTO {
 
 	// Imagen de portada o póster.
 	private String imagenUrl;
+	
+    // Géneros que comparte con la obra de la que se pide la recomendación.
+    private List<String> generosCompartidos;
 
 	public SearchResultDTO() {
 	}
@@ -72,4 +77,12 @@ public class SearchResultDTO {
 		this.imagenUrl = imagenUrl;
 	}
 
+    public List<String> getGenerosCompartidos() {
+        return generosCompartidos;
+    }
+
+    public void setGenerosCompartidos(List<String> generosCompartidos) {
+        this.generosCompartidos = generosCompartidos;
+    }
+	
 }

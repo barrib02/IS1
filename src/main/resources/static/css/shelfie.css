@@ -414,5 +414,10 @@ details summary { cursor: pointer; font-weight: bold; margin: 6px 0; }
 .grafica-leyenda i, .grafica-tip i {
 	display: inline-block; width: 12px; height: 12px; margin-right: 6px;
 	border-radius: 3px; vertical-align: -1px;
+	
+	/* ---------- Secciones desplegables ---------- */
+	.resumen-desplegable { font-family: var(--fuente-titulos); font-size: 1.5rem; }
+	details[open] > .resumen-desplegable { margin-bottom: 12px; }
+	
 }
 

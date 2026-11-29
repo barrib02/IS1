@@ -67,4 +67,30 @@ public class RawgService {
 				.uri(uriBuilder -> uriBuilder.path("/games/{id}/stores").queryParam("key", apiKey).build(idExterno))
 				.retrieve().body(String.class);
 	}
+	
+    // Ficha de un desarrollador.
+    public String obtenerDesarrollador(String idDesarrollador) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/developers/{id}").queryParam("key", apiKey)
+                        .build(idDesarrollador))
+                .retrieve().body(String.class);
+    }
+
+    // Videojuegos de un desarrollador.
+    public String obtenerVideojuegosPorDesarrollador(String idDesarrollador) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/games").queryParam("key", apiKey)
+                        .queryParam("developers", idDesarrollador).queryParam("ordering", "-added")
+                        .queryParam("page_size", 20).build())
+                .retrieve().body(String.class);
+    }
+    
+    // Busca desarrolladores por nombre.
+    public String buscarDesarrolladores(String nombre) {
+        return restClient.get()
+                .uri(uriBuilder -> uriBuilder.path("/developers").queryParam("key", apiKey)
+                        .queryParam("search", nombre).queryParam("page_size", 6).build())
+                .retrieve().body(String.class);
+    }
+	
 }

@@ -44,6 +44,12 @@
 				<label for="descripcion">Descripción</label>
 				<textarea id="descripcion" rows="6" maxlength="4000"></textarea>
 			</div>
+			
+			<div class="grupo">
+			<label>Géneros (hasta 5)</label>
+			<div id="generos"></div>
+			<small id="avisoGeneros"></small>
+			</div>
 
 			<section id="coincidencias" class="tarjeta" hidden>
 
@@ -77,6 +83,38 @@ const JSON_HEADERS = { "Content-Type": "application/json" };
 
 // Si la URL trae ?id=7 estamos EDITANDO la obra 7; si no, creando una nueva.
 const obraId = Number(new URLSearchParams(window.location.search).get("id")) || null;
+
+
+// Géneros disponibles según el tipo de obra.
+const GENEROS_POR_TIPO = {
+LIBRO: ["FANTASIA","CIENCIA_FICCION","TERROR","ROMANCE","CRIMEN","MISTERIO","DRAMA","THRILLER","COMEDIA","AVENTURA","ACCION","HISTORICO","JUVENIL","INFANTIL","ENSAYO","POESIA","AUTOAYUDA"],
+PELICULA: ["ACCION","AVENTURA","ANIMACION","COMEDIA","CRIMEN","DOCUMENTAL","DRAMA","INFANTIL","FANTASIA","HISTORICO","TERROR","MUSICAL","MISTERIO","ROMANCE","CIENCIA_FICCION","THRILLER","BELICO","WESTERN"],
+SERIE: ["ACCION","AVENTURA","ANIMACION","COMEDIA","CRIMEN","DOCUMENTAL","DRAMA","INFANTIL","FANTASIA","MISTERIO","ROMANCE","CIENCIA_FICCION","THRILLER","BELICO","TELENOVELA","ANIME","REALITY"],
+VIDEOJUEGO: ["ACCION","AVENTURA","RPG","SHOOTER","ESTRATEGIA","PLATAFORMAS","PUZZLE","SIMULACION","DEPORTES","CARRERAS","SANDBOX","SURVIVAL","MULTIJUGADOR","TERROR","CIENCIA_FICCION","FANTASIA"]
+};
+const MAX_GENEROS = 5;
+function generosSeleccionados() {
+return Array.from(document.querySelectorAll("#generos input:checked")).map(i => i.value);
+}
+// Dibuja las casillas del tipo elegido y conserva las que sigan siendo válidas.
+function pintarGeneros(marcados) {
+const actuales = new Set(marcados || generosSeleccionados());
+$("generos").innerHTML = (GENEROS_POR_TIPO[$("tipo").value] || []).map(g => `
+<label style="display:inline-block;font-weight:normal;margin:0 12px 6px 0">
+<input type="checkbox" value="${g}" style="width:auto" ${actuales.has(g) ? "checked" : ""}>
+${Shelfie.esc(Shelfie.formatearEnum(g))}
+</label>`).join("");
+$("avisoGeneros").textContent = "";
+}
+$("generos").addEventListener("change", function (evento) {
+if (generosSeleccionados().length > MAX_GENEROS) {
+evento.target.checked = false;
+$("avisoGeneros").textContent = "Solo puedes elegir " + MAX_GENEROS + " géneros.";
+} else {
+$("avisoGeneros").textContent = "";
+}
+});
+$("tipo").addEventListener("change", () => pintarGeneros());
 
 function mostrar(texto, correcto) {
 	$("msg").textContent = texto;
@@ -116,6 +154,8 @@ async function prepararEdicion() {
 	$("autor").value = obra.datos.autor || "";
 	$("tipo").value = obra.datos.tipo || "LIBRO";
 	$("descripcion").value = obra.datos.descripcion || "";
+	
+		pintarGeneros(obra.datos.generos || []);
 
 	let avisos = '<p class="callout">Si cambias algo, la obra volverá a <b>revisarse</b> por un moderador antes de aparecer como validada.</p>';
 
@@ -301,12 +341,13 @@ $("formObra").addEventListener("submit", async function (evento) {
 
     evento.preventDefault();
 
-    const cuerpo = {
-        titulo: $("titulo").value.trim(),
-        autor: $("autor").value,
-        tipo: $("tipo").value,
-        descripcion: $("descripcion").value
-    };
+	const cuerpo = {
+	titulo: $("titulo").value.trim(),
+	autor: $("autor").value,
+	tipo: $("tipo").value,
+	descripcion: $("descripcion").value,
+	generos: generosSeleccionados()
+	};
 
     if (!cuerpo.titulo) {
 
@@ -389,9 +430,9 @@ $("formObra").addEventListener("submit", async function (evento) {
 
         if (!obraId) {
 
-            $("formObra").reset();
-
-            reiniciarComprobacion();
+			$("formObra").reset();
+			pintarGeneros([]);
+			reiniciarComprobacion();
         }
 
     } catch (error) {
@@ -408,9 +449,10 @@ $("formObra").addEventListener("submit", async function (evento) {
 });
 
 if (obraId) {
-    prepararEdicion();
+prepararEdicion();
 } else {
-    reiniciarComprobacion();
+pintarGeneros([]);
+reiniciarComprobacion();
 }
 </script>
 

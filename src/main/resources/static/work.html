@@ -37,6 +37,14 @@
 	line-height: 1.6;
 }
 
+.obra {
+padding: 10px;
+margin: 8px 0;
+background: #fbfaf7;
+border-left: 5px solid var(--verde);
+border-radius: 5px;
+}
+
 @media ( max-width : 520px) {
 	.ficha-tmdb-contenido {
 		grid-template-columns: 1fr;
@@ -326,7 +334,8 @@
                 </article>
 
                 `;
-
+								cargarSimilaresExternas();
+																cargarCreadoresExternos();
                 // Mostramos las interacciones solo si hay sesión iniciada.
                 const perfil = await Shelfie.obtenerPerfil();
 
@@ -375,6 +384,81 @@
             }
         
 
+			// Sección "Obras similares" para las fichas externas (TMDB, Google Books, RAWG).
+			async function cargarSimilaresExternas() {
+			if (document.getElementById("similaresExternas")) {
+			return;
+			}
+			const seccion = document.createElement("details");
+			seccion.id = "similaresExternas";
+			seccion.className = "tarjeta";
+			seccion.innerHTML =
+			'<summary class="resumen-desplegable">Obras similares</summary>' +
+			'<div id="listaSimilaresExternas"><p class="vacio">Cargando recomendaciones…</p></div>';
+			$("contenido").insertAdjacentElement("afterend", seccion);
+			const caja = $("listaSimilaresExternas");
+			const parametros = new URLSearchParams({
+			fuenteApi: fuenteExterna,
+			idExterno: idExterno,
+			tipo: tipoExterno
+			});
+			const r = await Shelfie.api("/api/obras/externas/similares?" + parametros.toString());
+			if (!r.ok || !Array.isArray(r.datos)) {
+			caja.innerHTML = "<p>No hay recomendaciones disponibles.</p>";
+			return;
+			}
+			if (r.datos.length === 0) {
+			caja.innerHTML = "<p>No hay obras similares.</p>";
+			return;
+			}
+			caja.innerHTML = r.datos.map(o => {
+			const enlace = "/work.html?" + new URLSearchParams({
+			fuente: o.fuenteApi,
+			tipo: o.tipo,
+			idExterno: o.idExterno
+			}).toString();
+			const portada = o.imagenUrl
+			? `<img src="${Shelfie.esc(o.imagenUrl)}" alt="" loading="lazy"
+			style="width:48px;height:auto;border-radius:4px;margin-right:10px;vertical-align:middle">`
+			: "";
+			const generos = (o.generosCompartidos || []).map(g =>
+			`<span class="chip genero">${Shelfie.esc(Shelfie.formatearEnum(g))}</span>`
+			).join("");
+			return `
+			<div class="obra">
+			${portada}
+			${Shelfie.chipTipo(o.tipo)}
+			<a href="${Shelfie.esc(enlace)}">${Shelfie.esc(o.titulo)}</a>
+			${generos ? "<div><small>Géneros en común:</small> " + generos + "</div>" : ""}
+			</div>`;
+			}).join("");
+			}
+			
+			
+			// Muestra director / autor / desarrollador de las fichas externas, con enlace a su página.
+			async function cargarCreadoresExternos() {
+			const datos = document.querySelector(".ficha-tmdb-datos");
+			if (!datos) {
+			return;
+			}
+			const parametros = new URLSearchParams({
+			fuenteApi: fuenteExterna,
+			idExterno: idExterno,
+			tipo: tipoExterno
+			});
+			const r = await Shelfie.api("/api/creadores/externos/de-obra?" + parametros.toString());
+			if (!r.ok || !Array.isArray(r.datos) || r.datos.length === 0) {
+			return;
+			}
+			const enlaces = r.datos.map(c => {
+			const url = "/creador.html?" + new URLSearchParams({ fuente: c.fuente, id: c.id }).toString();
+			return `<a href="${Shelfie.esc(url)}">${Shelfie.esc(c.nombre)}</a>`;
+			}).join(", ");
+			datos.insertAdjacentHTML("afterbegin",
+			`<p><b>${Shelfie.esc(r.datos[0].rol)}:</b> ${enlaces}</p>`);
+			}
+			
+			
         async function consultarReferenciaExterna() {
 
 
@@ -518,6 +602,10 @@
                     .trim();
 
                 const paginas = info.pageCount;
+				
+				const categorias = [...new Set((info.categories || [])
+				.flatMap(c => c.split("/").map(x => x.trim())).filter(Boolean))];
+				
                 const portada = info.imageLinks?.thumbnail;
 
                 document.title = titulo + " - Shelfie";
@@ -545,6 +633,10 @@
                                 <p><b>Año:</b> ${Shelfie.esc(anio || "Desconocido")}</p>
                                 <p><b>Páginas:</b> ${paginas ?? "Desconocidas"}</p>
 
+								<p><b>Géneros:</b> ${categorias.length
+								? categorias.map(c => `<span class="chip genero">${Shelfie.esc(c)}</span>`).join("")
+								: "Sin géneros indicados"}</p>
+								
                                 <h3>Sinopsis</h3>
                                 <p>${Shelfie.esc(descripcion)}</p>
                             </div>
@@ -556,7 +648,8 @@
                     </article>
                 `;
 
-
+								cargarSimilaresExternas();
+								cargarCreadoresExternos();
                 // Las interacciones requieren iniciar sesión.
                 const perfil = await Shelfie.obtenerPerfil();
 
@@ -765,6 +858,9 @@ async function cargarFichaRawg() {
         return;
     }
 
+		cargarSimilaresExternas();
+				cargarCreadoresExternos();
+	
     // Reutilizamos las interacciones existentes de Shelfie.
     const perfil = await Shelfie.obtenerPerfil();
 
@@ -882,6 +978,10 @@ async function cargarFichaRawg() {
 
             pintarObra(respuestaObra.datos);
 
+			// Las recomendaciones son públicas: no necesitan sesión.
+			cargarObrasSimilares();
+			cargarMismoCreador();
+			
             // La ficha es pública, pero las interacciones requieren sesión.
             if (!perfil) {
                 $("experiencia").innerHTML =
@@ -894,12 +994,12 @@ async function cargarFichaRawg() {
 
             prepararExperiencia();
 
-            await Promise.all([
-                cargarInteracciones(),
-                pintarAcciones(),
-                cargarResenasComunidad(),
-                cargarProgreso()
-            ]);
+			await Promise.all([
+			cargarInteracciones(),
+			pintarAcciones(),
+			cargarResenasComunidad(),
+			cargarProgreso()
+			]);
             
             document
             .getElementById(
@@ -1122,8 +1222,15 @@ async function cargarFichaRawg() {
 
                     <p>${Shelfie.esc(obra.descripcion || "")}</p>
 
-                    
-
+					<details id="obrasSimilares" style="margin-top:30px">
+					<summary class="resumen-desplegable">Obras similares</summary>
+					<div id="listaSimilares">Cargando recomendaciones...</div>
+					</details>
+					<details id="obrasMismoCreador" style="margin-top:30px">
+					<summary class="resumen-desplegable">Más obras de este creador</summary>
+					<div id="listaMismoCreador">Cargando...</div>
+					</details>
+					
                     </article>
                 `;
 
@@ -1739,6 +1846,55 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
 
             pintarResenas();
         }
+		
+		function tarjetaRecomendada(o) {
+		const generos = (o.generosCompartidos || []).map(g =>
+		`<span class="chip genero">${Shelfie.esc(Shelfie.formatearEnum(g))}</span>`
+		).join("");
+		return `
+		<div class="obra">
+		${Shelfie.chipTipo(o.tipo)}
+		<a href="/work.html?id=${encodeURIComponent(o.id)}">
+		${Shelfie.esc(o.titulo)}
+		</a>
+		${generos ? "<div><small>Géneros en común:</small> " + generos + "</div>" : ""}
+		</div>`;
+		}
+		async function cargarObrasSimilares() {
+		const contenedor = document.getElementById("listaSimilares");
+		if (!contenedor) {
+		return;
+		}
+		const r = await Shelfie.api("/work/" + obraId + "/similares");
+		if (!r.ok || !Array.isArray(r.datos)) {
+		contenedor.innerHTML = "<p>No hay recomendaciones disponibles.</p>";
+		return;
+		}
+		if (r.datos.length === 0) {
+		contenedor.innerHTML = "<p>No hay obras similares.</p>";
+		return;
+		}
+		contenedor.innerHTML = r.datos.map(tarjetaRecomendada).join("");
+		}
+		async function cargarMismoCreador() {
+		const contenedor = document.getElementById("listaMismoCreador");
+		if (!contenedor) {
+		return;
+		}
+		const r = await Shelfie.api("/work/" + obraId + "/mismo-creador");
+		if (!r.ok || !Array.isArray(r.datos) || r.datos.length === 0) {
+		contenedor.innerHTML = "<p>No hay más obras disponibles.</p>";
+		return;
+		}
+		contenedor.innerHTML = r.datos.map(o => `
+		<div class="obra">
+		${Shelfie.chipTipo(o.tipo)}
+		<a href="/work.html?id=${encodeURIComponent(o.id)}">
+		${Shelfie.esc(o.titulo)}
+		</a>
+		</div>
+		`).join("");
+		}
 
         function pintarResenas() {
 

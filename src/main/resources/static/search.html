@@ -44,6 +44,7 @@
 			<button type="button" class="pestana" id="modoListas"
 				aria-pressed="false">Listas</button>
 			<button type="button" class="pestana" id="modoUsuarios" aria-pressed="false">Usuarios</button>
+			<button type="button" class="pestana" id="modoCreadores" aria-pressed="false">Creadores</button>
 		</div>
 
 		<div class="barra-busqueda">
@@ -82,11 +83,11 @@ const NOMBRE_TIPO = Shelfie.NOMBRE_TIPO;
 const NOMBRE_PLURAL = { LIBRO: "libros", PELICULA: "películas", SERIE: "series", VIDEOJUEGO: "videojuegos" };
 
 // ---------- Cambio de pestaña ----------
-const PLACEHOLDER = { obras: "Busca por título…", listas: "Busca una lista…", usuarios: "Busca un usuario…" };
+const PLACEHOLDER = { obras: "Busca por título…", listas: "Busca una lista…", usuarios: "Busca un usuario…", creadores: "Busca un director, autor o desarrollador…" };
 
 function cambiarModo(nuevo) {
 	modo = nuevo;
-	["obras", "listas", "usuarios"].forEach(m => {
+	["obras", "listas", "usuarios", "creadores"].forEach(m => {
 		const boton = $("modo" + m[0].toUpperCase() + m.slice(1));
 		boton.classList.toggle("activa", m === nuevo);
 		boton.setAttribute("aria-pressed", String(m === nuevo));
@@ -189,8 +190,20 @@ async function ejecutar() {
         if (miPeticion === numeroPeticion) {
             pintarListas(datos);
         }
-    } else {
-    	$("encabezado").textContent = "Usuarios";
+		} else if (modo === "creadores") {
+		$("encabezado").textContent = "Creadores";
+		if (texto.length < 2) {
+		$("estado").textContent = "";
+		$("resultados").className = "rejilla";
+		$("resultados").innerHTML = '<p class="vacio">Escribe al menos 2 letras para buscar creadores.</p>';
+		return;
+		}
+		datos = await pedir("/api/creadores/buscar?texto=" + enc(texto));
+		if (miPeticion === numeroPeticion) {
+		pintarCreadores(datos);
+		}
+		} else {
+		$("encabezado").textContent = "Usuarios";
 
         if (texto.length < 2) {
             $("estado").textContent = "";
@@ -312,6 +325,25 @@ function pintarListas(listas) {
 		</article>`).join("");
 }
 
+function pintarCreadores(lista) {
+const caja = $("resultados");
+caja.className = "rejilla";
+if (lista.length === 0) {
+caja.innerHTML = '<p class="vacio">No se han encontrado creadores con ese nombre.</p>';
+return;
+}
+caja.innerHTML = lista.map(c => {
+const url = c.fuente === "SHELFIE"
+? "/creador.html?id=" + enc(c.id)
+: "/creador.html?" + new URLSearchParams({ fuente: c.fuente, id: c.id }).toString();
+return `
+<article class="tarjeta-obra">
+<h3><a href="${Shelfie.esc(url)}">${Shelfie.esc(c.nombre)}</a></h3>
+<p>${Shelfie.esc(c.rol)}</p>
+</article>`;
+}).join("");
+}
+
 function pintarUsuarios(usuarios) {
 	const caja = $("resultados");
 	caja.className = "rejilla";
@@ -388,7 +420,15 @@ function ocultarSugerencias() {
 	$("sugerencias").innerHTML = "";
 }
 
+
+
 async function sugerir() {
+	
+	if (modo === "creadores") {
+	ocultarSugerencias();
+	return;
+	}
+	
 	const texto = $("titulo").value.trim();
 	if (controladorSug) {
 	    controladorSug.abort();
@@ -474,6 +514,7 @@ $("buscar").addEventListener("click", ejecutar);
 $("modoObras").addEventListener("click", () => cambiarModo("obras"));
 $("modoListas").addEventListener("click", () => cambiarModo("listas"));
 $("modoUsuarios").addEventListener("click", () => cambiarModo("usuarios"));
+$("modoCreadores").addEventListener("click", () => cambiarModo("creadores"));
 $("tipo").addEventListener("change", ejecutar);                      // filtrar al elegir tipo
 $("titulo").addEventListener(
 	    "input", Shelfie.debounce(sugerir, 700)

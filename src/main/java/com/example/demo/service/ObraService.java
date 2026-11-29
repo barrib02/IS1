@@ -23,6 +23,10 @@ import com.example.demo.entity.Usuario;
 import com.example.demo.repository.ObraRepository;
 import com.example.demo.repository.UsuarioRepository;
 
+import java.util.ArrayList;
+import java.util.HashSet;
+import com.example.demo.dto.SearchResultDTO;
+import com.example.demo.entity.GeneroObra;
 @Service
 public class ObraService {
 
@@ -31,6 +35,13 @@ public class ObraService {
 
 	// Longitud máxima de la justificación del moderador (coincide con la columna).
 	private static final int MAX_JUSTIFICACION = 1000;
+	
+    // Recomendaciones: mínimo que queremos mostrar y máximo que devolvemos.
+    private static final int MIN_SIMILARES = 5;
+    private static final int MAX_SIMILARES = 8;
+    
+    // Máximo de géneros que se pueden asignar a una obra.
+    private static final int MAX_GENEROS = 5;
 
 	private final ObraRepository obraRepository;
 	private final PerfilService perfilService;
@@ -92,6 +103,71 @@ public class ObraService {
 		return obraRepository.findConGenerosById(id).orElse(null);
 	}
 
+    // Obras similares: las que comparten géneros, primero las que más comparten.
+    // Si hay menos de 5, se completan con obras recientes del mismo tipo.
+    @Transactional(readOnly = true)
+    public List<Obra> obtenerObrasSimilares(Long obraId) {
+        Obra obra = obraRepository.findConGenerosById(obraId)
+                .orElseThrow(() -> new NoSuchElementException("Obra no encontrada"));
+
+        List<Obra> resultado = new ArrayList<>();
+        Set<Long> usadas = new HashSet<>();
+        usadas.add(obraId);
+
+        if (obra.getGeneros() != null && !obra.getGeneros().isEmpty()) {
+            List<Object[]> filas = obraRepository.buscarSimilaresOrdenadas(
+                    obra.getGeneros(), obraId, PageRequest.of(0, MAX_SIMILARES));
+            List<Long> ids = filas.stream().map(f -> (Long) f[0]).toList();
+            Map<Long, Obra> porId = obraRepository.findAllById(ids).stream()
+                    .collect(Collectors.toMap(Obra::getId, o -> o));
+            for (Long id : ids) {
+                Obra o = porId.get(id);
+                if (o != null) {
+                    resultado.add(o);
+                    usadas.add(id);
+                }
+            }
+        }
+
+        // Relleno para llegar a 5 (borra este bloque si prefieres solo coincidencias por género).
+        if (resultado.size() < MIN_SIMILARES && obra.getTipo() != null) {
+            Pageable pagina = PageRequest.of(0, 30, Sort.by(Sort.Direction.DESC, "id"));
+            for (Obra o : obraRepository.findByTipo(obra.getTipo(), pagina)) {
+                if (resultado.size() >= MIN_SIMILARES) {
+                    break;
+                }
+                boolean visible = o.getFuenteApi() != null || o.isValidada();
+                if (visible && usadas.add(o.getId())) {
+                    resultado.add(o);
+                }
+            }
+        }
+        return resultado;
+    }
+
+    // Igual que el anterior, pero ya convertido en DTO e indicando
+    // qué géneros comparte cada obra con la original.
+    @Transactional(readOnly = true)
+    public List<SearchResultDTO> obtenerSimilaresConGeneros(Long obraId) {
+        Obra base = obraRepository.findConGenerosById(obraId)
+                .orElseThrow(() -> new NoSuchElementException("Obra no encontrada"));
+        Set<GeneroObra> generosBase = base.getGeneros() == null ? Set.of() : base.getGeneros();
+
+        return obtenerObrasSimilares(obraId).stream().map(o -> {
+            SearchResultDTO dto = new SearchResultDTO(o.getId(), o.getTitulo(),
+                    o.getTipo() == null ? "" : o.getTipo().name());
+            dto.setFuenteApi(o.getFuenteApi());
+            dto.setIdExterno(o.getIdExterno());
+            dto.setImagenUrl(o.getImagenUrl());
+            dto.setGenerosCompartidos(o.getGeneros().stream()
+                    .filter(generosBase::contains)
+                    .map(Enum::name)
+                    .sorted()
+                    .toList());
+            return dto;
+        }).toList();
+    }
+	
 	// =====================================================================
 	// H1.3 - ENVIAR Y EDITAR OBRAS
 	// =====================================================================
@@ -133,13 +209,16 @@ public class ObraService {
 		String autorAntes = limpiar(obra.getAutor());
 		String descripcionAntes = limpiar(obra.getDescripcion());
 		TipoObra tipoAntes = obra.getTipo();
+		
+        Set<GeneroObra> generosAntes = new HashSet<>(obra.getGeneros() == null ? Set.of() : obra.getGeneros());
 
 		aplicarDatos(obra, request);
 
 		boolean hayCambios = !Objects.equals(tituloAntes, limpiar(obra.getTitulo()))
 				|| !Objects.equals(autorAntes, limpiar(obra.getAutor()))
 				|| !Objects.equals(descripcionAntes, limpiar(obra.getDescripcion()))
-				|| tipoAntes != obra.getTipo();
+                || tipoAntes != obra.getTipo()
+                || !generosAntes.equals(obra.getGeneros());
 
 		if (esAutor && hayCambios) {
 			obra.setEstadoValidacion(EstadoValidacion.PENDIENTE);
@@ -275,8 +354,32 @@ public class ObraService {
 		obra.setAutor(limpiar(request.getAutor()));
 		obra.setDescripcion(limpiar(request.getDescripcion()));
 		obra.setTipo(parsearTipo(request.getTipo()));
+		
+        // Si el formulario no envía géneros, se conservan los que ya tiene.
+        if (request.getGeneros() != null) {
+            obra.setGeneros(parsearGeneros(request.getGeneros()));
+        }
+		
 	}
 
+    private Set<GeneroObra> parsearGeneros(List<String> nombres) {
+        Set<GeneroObra> generos = new HashSet<>();
+        for (String nombre : nombres) {
+            if (nombre == null || nombre.isBlank()) {
+                continue;
+            }
+            try {
+                generos.add(GeneroObra.valueOf(nombre.trim().toUpperCase()));
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("Género no válido: " + nombre);
+            }
+        }
+        if (generos.size() > MAX_GENEROS) {
+            throw new IllegalArgumentException("Puedes elegir como máximo " + MAX_GENEROS + " géneros");
+        }
+        return generos;
+    }
+	
 	private TipoObra parsearTipo(String texto) {
 
 		if (texto == null || texto.isBlank()) {
@@ -332,4 +435,23 @@ public class ObraService {
 				obra.getTipo() == null ? "" : obra.getTipo().name(), estadoComoTexto(obra),
 				obra.getJustificacionModeracion(), enviadaPor);
 	}
+	
+	@Transactional(readOnly = true)
+	public List<Obra> obtenerObrasMismoCreador(Long obraId) {
+
+	    Obra obra = obraRepository.findById(obraId)
+	            .orElseThrow(() ->
+	                    new NoSuchElementException("Obra no encontrada"));
+
+	    if (obra.getCreador() == null) {
+	        return List.of();
+	    }
+
+	    return obraRepository
+	            .findTop5ByCreadorIdAndIdNotOrderByIdDesc(
+	                    obra.getCreador().getId(),
+	                    obraId
+	            );
+	}
+	
 }

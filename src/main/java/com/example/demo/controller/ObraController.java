@@ -91,6 +91,11 @@ public class ObraController {
 
 		return ResponseEntity.ok(obra);
 	}
+	
+    @GetMapping("/work/{id}/similares")
+    public List<SearchResultDTO> obtenerSimilares(@PathVariable Long id) {
+        return obraService.obtenerSimilaresConGeneros(id);
+    }
 
 	@GetMapping("/sugerencias")
 	public List<SearchResultDTO> obtenerSugerencias(@RequestParam String texto) {
@@ -244,4 +249,16 @@ public class ObraController {
 	public String noEncontrada(NoSuchElementException error) {
 		return error.getMessage();
 	}
+	
+	@GetMapping("/work/{id}/mismo-creador")
+	public List<SearchResultDTO> obrasMismoCreador(
+	        @PathVariable Long id) {
+
+	    return obraService
+	            .obtenerObrasMismoCreador(id)
+	            .stream()
+	            .map(this::aDTO)
+	            .collect(Collectors.toList());
+	}
+	
 }

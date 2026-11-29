@@ -122,4 +122,34 @@ public class TmdbService {
 						.queryParam("sort_by", "popularity.desc").build())
 				.retrieve().body(String.class);
 	}
+	
+    // Créditos (reparto y equipo) de una película.
+    public String obtenerCreditosPelicula(String idExterno) {
+        return restClient.get().uri(uriBuilder -> uriBuilder.path("/movie/{id}/credits")
+                .queryParam("api_key", apiKey).queryParam("language", "es-ES").build(idExterno))
+                .retrieve().body(String.class);
+    }
+
+    // Ficha de una persona (director, creador...).
+    public String obtenerPersona(String idExterno) {
+        return restClient.get().uri(uriBuilder -> uriBuilder.path("/person/{id}")
+                .queryParam("api_key", apiKey).queryParam("language", "es-ES").build(idExterno))
+                .retrieve().body(String.class);
+    }
+
+    // Películas y series en las que ha participado una persona.
+    public String obtenerCreditosPersona(String idExterno) {
+        return restClient.get().uri(uriBuilder -> uriBuilder.path("/person/{id}/combined_credits")
+                .queryParam("api_key", apiKey).queryParam("language", "es-ES").build(idExterno))
+                .retrieve().body(String.class);
+    }
+    
+    // Busca personas (directores, creadores...) por nombre.
+    public String buscarPersonas(String nombre) {
+        return restClient.get().uri(uriBuilder -> uriBuilder.path("/search/person")
+                .queryParam("api_key", apiKey).queryParam("query", nombre)
+                .queryParam("language", "es-ES").build())
+                .retrieve().body(String.class);
+    }
+	
 }
