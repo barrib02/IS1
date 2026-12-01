@@ -67,6 +67,14 @@ public class ListaService {
 		return listaRepository.findByUsuarioId(usuario.getId()).stream().map(this::convertir)
 				.collect(Collectors.toList());
 	}
+	
+	// Solo las listas públicas de un usuario. El control de acceso se hace en SocialController.
+	@Transactional(readOnly = true)
+	public List<ListaResponse> listasPublicasDeUsuario(Long usuarioId) {
+
+		return listaRepository.findByUsuarioId(usuarioId).stream().filter(Lista::isPublica).map(this::convertir)
+				.collect(Collectors.toList());
+	}
 
 	// Ver una lista con sus obras.
 	// Pública: la ve cualquier usuario con sesión. Privada: solo su dueño.

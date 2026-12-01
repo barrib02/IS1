@@ -1,6 +1,10 @@
 package com.example.demo.controller;
 
 import java.util.List;
+import com.example.demo.dto.FavoritoResponse;
+import com.example.demo.dto.ListaResponse;
+import com.example.demo.service.FavoritoService;
+import com.example.demo.service.ListaService;
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -16,9 +20,13 @@ import com.example.demo.service.SocialService;
 public class SocialController {
 
 	private final SocialService social;
+	private final FavoritoService favoritoService;
+	private final ListaService listaService;
 
-	public SocialController(SocialService social) {
+	public SocialController(SocialService social, FavoritoService favoritoService, ListaService listaService) {
 		this.social = social;
+		this.favoritoService = favoritoService;
+		this.listaService = listaService;
 	}
 
 	// ----- Ver el perfil de otro usuario -----
@@ -38,6 +46,18 @@ public class SocialController {
 		return social.seguidos(auth.getName(), id);
 	}
 
+	@GetMapping("/vista-usuario/{id}/favoritos")
+	public List<FavoritoResponse> favoritosDe(@PathVariable Long id, Authentication auth) {
+		social.comprobarAcceso(auth.getName(), id);
+		return favoritoService.favoritosDeUsuario(id);
+	}
+
+	@GetMapping("/vista-usuario/{id}/listas")
+	public List<ListaResponse> listasDe(@PathVariable Long id, Authentication auth) {
+		social.comprobarAcceso(auth.getName(), id);
+		return listaService.listasPublicasDeUsuario(id);
+	}
+	
 	// ----- Seguir / dejar de seguir -----
 
 	@PostMapping("/seguimiento/{id}")

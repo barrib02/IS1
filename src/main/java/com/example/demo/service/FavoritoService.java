@@ -43,6 +43,12 @@ public class FavoritoService {
 		return convertir(favoritoRepository.findByUsuarioIdOrderByTipoAscPosicionAsc(usuario.getId()));
 	}
 
+	// Favoritos de cualquier usuario. El control de acceso se hace en SocialController.
+	@Transactional(readOnly = true)
+	public List<FavoritoResponse> favoritosDeUsuario(Long usuarioId) {
+		return convertir(favoritoRepository.findByUsuarioIdOrderByTipoAscPosicionAsc(usuarioId));
+	}
+	
 	// Fijar una obra como favorita.
 	@Transactional
 	public FavoritoResponse anadir(String email, Long obraId) {

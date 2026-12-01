@@ -14,17 +14,23 @@ import com.example.demo.dto.SocialDTOs;
 import com.example.demo.dto.UsuarioBusquedaDTO;
 import com.example.demo.entity.PrivacidadPerfil;
 import com.example.demo.service.SocialService;
+import com.example.demo.service.FavoritoService;
+import com.example.demo.service.ListaService;
 
 class SocialControllerTest {
 
 	private SocialService service;
+	private FavoritoService favoritoService;
+	private ListaService listaService;
 	private SocialController controller;
 	private Authentication auth;
 
 	@BeforeEach
 	void preparar() {
 		service = mock(SocialService.class);
-		controller = new SocialController(service);
+		favoritoService = mock(FavoritoService.class);
+		listaService = mock(ListaService.class);
+		controller = new SocialController(service, favoritoService, listaService);
 
 		auth = mock(Authentication.class);
 		when(auth.getName()).thenReturn("alba@test.com");
