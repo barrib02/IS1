@@ -335,7 +335,10 @@ border-radius: 5px;
 
                 `;
 								cargarSimilaresExternas();
-																cargarCreadoresExternos();
+								cargarCreadoresExternos();
+								consultarReferenciaExterna()
+								.then(id => { if (id !== null) cargarResenasComunidad(); })
+								.catch(() => {});
                 // Mostramos las interacciones solo si hay sesión iniciada.
                 const perfil = await Shelfie.obtenerPerfil();
 
@@ -650,6 +653,9 @@ border-radius: 5px;
 
 								cargarSimilaresExternas();
 								cargarCreadoresExternos();
+								consultarReferenciaExterna()
+								.then(id => { if (id !== null) cargarResenasComunidad(); })
+								.catch(() => {});
                 // Las interacciones requieren iniciar sesión.
                 const perfil = await Shelfie.obtenerPerfil();
 
@@ -860,6 +866,9 @@ async function cargarFichaRawg() {
 
 		cargarSimilaresExternas();
 				cargarCreadoresExternos();
+				consultarReferenciaExterna()
+				.then(id => { if (id !== null) cargarResenasComunidad(); })
+				.catch(() => {});
 	
     // Reutilizamos las interacciones existentes de Shelfie.
     const perfil = await Shelfie.obtenerPerfil();
@@ -981,6 +990,7 @@ async function cargarFichaRawg() {
 			// Las recomendaciones son públicas: no necesitan sesión.
 			cargarObrasSimilares();
 			cargarMismoCreador();
+			cargarResenasComunidad();
 			
             // La ficha es pública, pero las interacciones requieren sesión.
             if (!perfil) {
@@ -997,22 +1007,10 @@ async function cargarFichaRawg() {
 			await Promise.all([
 			cargarInteracciones(),
 			pintarAcciones(),
-			cargarResenasComunidad(),
 			cargarProgreso()
 			]);
             
-            document
-            .getElementById(
-                "mostrarMasResenas"
-            )
-            .addEventListener(
-                "click",
-                () => {
-
-                    visibles += 3;
-
-                    pintarResenas();
-                });
+            
         }
 
         // ======================================================
@@ -1121,45 +1119,7 @@ async function cargarFichaRawg() {
                         Guardar valoración y reseña
                     </button>
 
-                    <p id="msg" class="msg" role="status"></p>
-                    
-                    <hr style="margin-top:20px">
-
-                    <section id="comentariosResena">
-
-                        <button
-                            type="button"
-                            class="btn"
-                            id="toggleComentarios">
-
-                            Leer comentarios ▼
-
-                        </button>
-
-                        <div
-                            id="zonaComentarios"
-                            hidden
-                            style="margin-top:15px">
-
-                            <div id="listaComentarios"></div>
-
-                            <textarea
-                                id="nuevoComentario"
-                                placeholder="Escribe un comentario...">
-                            </textarea>
-
-                            <button
-                                type="button"
-                                class="btn"
-                                id="publicarComentario">
-
-                                Publicar comentario
-
-                            </button>
-
-                        </div>
-
-                    </section>
+                   
                     
                 </section>
             `;
@@ -1924,11 +1884,9 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
                         + "★".repeat(r.puntuacion)
                         + "</h3>"
                         + "<b>"
-                        + r.autor
-                        + "</b>"
+                        + Shelfie.esc(r.autor)                        + "</b>"
                         + "<p>"
-                        + r.texto
-                        + "</p>"
+                        + Shelfie.esc(r.texto)                        + "</p>"
                         + "<button "
                         + "class='btn-sec like-btn' "
                         + "onclick='darLike(" + r.valoracionId + ")'>"
@@ -1950,47 +1908,7 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
                 });
         }
         
-        function pintarResenas() {
-
-            const contenedor =
-                document.getElementById(
-                    "listaResenas"
-                );
-
-            contenedor.innerHTML = "";
-
-            todasLasResenas
-                .slice(0, visibles)
-                .forEach(r => {
-
-                    const div =
-                        document.createElement("div");
-
-                    div.className =
-                        "tarjeta";
-
-                    div.innerHTML =
-                        "<h3>"
-                        + "★".repeat(r.puntuacion)
-                        + "</h3>"
-                        + "<b>"
-                        + r.autor
-                        + "</b>"
-                        + "<p>"
-                        + r.texto
-                        + "</p>"
-                        + "<p>❤️ "
-                        + r.likes
-                        + "</p>"
-                        + `<button
-                                class="btn"
-                                onclick="abrirComentarios(${r.resenaId})">
-                                Leer comentarios ▼
-                           </button>`;
-
-                    contenedor.appendChild(div);
-                });
-        }
+        
         
         async function darLike(valoracionId) {
 
@@ -2055,11 +1973,9 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
 
         	            div.innerHTML =
         	                "<b>"
-        	                + c.autor
-        	                + "</b>"
+							+ Shelfie.esc(c.autor)	        	                + "</b>"
         	                + "<p>"
-        	                + c.texto
-        	                + "</p>";
+							+ Shelfie.esc(c.texto)        	                + "</p>";
 
         	            contenedor
         	                .appendChild(div);
@@ -2426,6 +2342,11 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
             caja.appendChild(mensaje);
         }
 
+		document.getElementById("mostrarMasResenas").addEventListener("click", () => {
+		    visibles += 3;
+		    pintarResenas();
+		});
+		
         // Iniciamos la página.
         iniciar();
 
