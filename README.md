@@ -100,7 +100,6 @@ Requisitos: **JDK 17**, **PostgreSQL** (con pgAdmin 4) y Maven (o el `mvnw` incl
 
 5. Abrir http://localhost:8080 (puerto por defecto de Spring Boot).
 
-> **No subas a GitHub tus contraseñas ni las claves de las APIs.** Cada miembro debe usar las suyas en local.
 
 La aplicación se ejecuta en local, no está desplegada en Internet.
 
