@@ -257,11 +257,11 @@ function pintarCabecera() {
 	$("biografiaUsuario").textContent = vista.biografia || "Este usuario todavía no ha escrito una biografía.";
 
 	const foto = $("fotoUsuario");
-	if (vista.fotoPerfilUrl) {
-		foto.src = vista.fotoPerfilUrl;
-	} else {
-		foto.removeAttribute("src");
-	}
+
+	foto.src =
+	    vista.fotoPerfilUrl
+	    || "/images/avatar-default.jpg";
+
 
 	const banner = $("bannerUsuario");
 	if (vista.bannerUrl) {

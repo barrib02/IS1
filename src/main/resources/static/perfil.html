@@ -601,12 +601,14 @@ main button.icono {
 	    document.getElementById("nombreUsuario").textContent = perfil.nombre;
 	    document.getElementById("biografiaTexto").textContent =
 	        perfil.biografia || "Todavía no has escrito una biografía.";
-
+	    
 	    const foto = document.getElementById("fotoPerfil");
-	    if (perfil.fotoPerfilUrl) {
-	        foto.src = perfil.fotoPerfilUrl;
-	        foto.style.display = "block";
-	    }
+
+	    foto.src = perfil.fotoPerfilUrl
+	        ? perfil.fotoPerfilUrl
+	        : "/images/avatar-default.jpg";
+
+	    foto.style.display = "block";
 
 	    const banner = document.getElementById("bannerPerfil");
 	    if (perfil.bannerUrl) {
