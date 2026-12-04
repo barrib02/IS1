@@ -74,7 +74,7 @@ public class AuthController {
         	return ResponseEntity.status(
                     HttpStatus.INTERNAL_SERVER_ERROR
             ).body(
-                    "La cuenta se ha guardado, pero no se ha podido "
+            		"No se ha podido enviar el correo de verificación. La cuenta no ha sido creada."
                     + "enviar el correo de verificación."
             );
         }

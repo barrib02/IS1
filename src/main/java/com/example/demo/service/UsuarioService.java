@@ -60,11 +60,16 @@ public class UsuarioService {
 		// El enlace caducará en 24 horas.
 		usuario.setTokenExpiracion(LocalDateTime.now().plusHours(24));
 
-		// Guardamos la cuenta en Neon.
-		Usuario usuarioGuardado = usuarioRepository.save(usuario);
+		// Primero intentamos enviar el correo.
+		// Si falla, se lanzará una excepción y
+		// NO se guardará la cuenta.
 
-		// Enviamos el correo de verificación mediante Gmail.
-		emailService.enviarCorreoVerificacion(usuarioGuardado.getEmail(), token);
+		emailService.enviarCorreoVerificacion(email, token);
+
+		// Solo si el correo se ha enviado
+		// correctamente guardamos el usuario.
+
+		Usuario usuarioGuardado = usuarioRepository.save(usuario);
 
 		return usuarioGuardado;
 	}

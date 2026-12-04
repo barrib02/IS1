@@ -166,4 +166,49 @@ class UsuarioServiceTest {
 
         assertFalse(resultado);
     }
+    
+    @Test
+    void noGuardaUsuarioSiFallaCorreo() {
+
+        UsuarioRepository repo =
+                mock(UsuarioRepository.class);
+
+        BCryptPasswordEncoder encoder =
+                mock(BCryptPasswordEncoder.class);
+
+        EmailService emailService =
+                mock(EmailService.class);
+
+        UsuarioService service =
+                new UsuarioService(
+                        repo,
+                        encoder,
+                        emailService);
+
+        when(repo.existsByEmail(
+                "alba@test.com"))
+                .thenReturn(false);
+
+        when(encoder.encode(
+                "password123"))
+                .thenReturn("HASH");
+
+        doThrow(
+                new RuntimeException(
+                        "Error correo"))
+                .when(emailService)
+                .enviarCorreoVerificacion(
+                        anyString(),
+                        anyString());
+
+        assertThrows(
+                RuntimeException.class,
+                () -> service.registrar(
+                        "Alba",
+                        "alba@test.com",
+                        "password123"));
+
+        verify(repo, never())
+                .save(any(Usuario.class));
+    }
 }
