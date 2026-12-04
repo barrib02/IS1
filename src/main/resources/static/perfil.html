@@ -446,35 +446,6 @@ main button.icono {
 		</section>
 
 
-		<!-- ACTIVIDAD RECIENTE (H4.5) -->
-		<section class="tarjeta">
-			<h2>Actividad reciente</h2>
-			<p>Aquí puedes consultar tus últimas actividades en Shelfie.</p>
-
-			<div id="actividadReciente">
-				<p class="vacio">Cargando actividades...</p>
-			</div>
-		</section>
-
-		<!-- PROGRESO (H1.8) -->
-		<section class="tarjeta" id="tarjetaProgreso" hidden>
-			<h2>Mi progreso</h2>
-			<div id="listaProgreso"></div>
-		</section>
-
-		<!-- DIARIO: calendario de obras completadas -->
-		<details class="tarjeta" id="diario">
-			<summary>Diario</summary>
-			<div class="cab-calendario">
-				<button type="button" id="mesAnterior" class="secundario"
-					aria-label="Mes anterior">←</button>
-				<h2 id="tituloMes"></h2>
-				<button type="button" id="mesSiguiente" class="secundario"
-					aria-label="Mes siguiente">→</button>
-			</div>
-			<div id="calendario" class="calendario"></div>
-		</details>
-
 		<!-- FAVORITOS (H4.1) -->
 		<section class="tarjeta">
 			<h2>Mis favoritos</h2>
@@ -498,6 +469,66 @@ main button.icono {
 
 			<div id="listas"></div>
 		</section>
+
+		<!-- ACTIVIDAD RECIENTE (H4.5) -->
+		<details class="tarjeta" id="actividad">
+
+			<summary> Actividad reciente </summary>
+
+			<p>Aquí puedes consultar tus últimas actividades en Shelfie.</p>
+
+			<div id="actividadReciente">
+
+				<p class="vacio">Cargando actividades...</p>
+
+			</div>
+
+		</details>
+
+		<!-- PROGRESO (H1.8) -->
+		<section class="tarjeta" id="tarjetaProgreso" hidden>
+			<h2>Mi progreso</h2>
+			<div id="listaProgreso"></div>
+		</section>
+
+		<!-- DIARIO: calendario de obras completadas -->
+		<details class="tarjeta" id="diario">
+			<summary> Diario </summary>
+			<div class="cab-calendario">
+				<button type="button" id="mesAnterior" class="secundario"
+					aria-label="Mes anterior">←</button>
+				<h2 id="tituloMes"></h2>
+				<button type="button" id="mesSiguiente" class="secundario"
+					aria-label="Mes siguiente">→</button>
+			</div>
+			<div id="calendario" class="calendario"></div>
+		</details>
+
+
+		<details class="tarjeta" id="insignias">
+
+			<summary> Insignias </summary>
+
+			<p class="vacio">Próximamente.</p>
+
+		</details>
+
+		<details class="tarjeta" id="logros">
+
+			<summary> Logros </summary>
+
+			<p class="vacio">Próximamente.</p>
+
+		</details>
+
+		<details class="tarjeta" id="nivel">
+
+			<summary> Nivel </summary>
+
+			<p class="vacio">Próximamente.</p>
+
+		</details>
+
 	</main>
 
 	<script>
