@@ -10,6 +10,7 @@
 <link rel="stylesheet" href="/css/shelfie.css">
 <script src="/js/shelfie.js"></script>
 <script src="/js/estados.js"></script>
+<script src="/js/reportes.js"></script>
 
 <style>
 /* Ficha externa de películas y series de TMDB */
@@ -35,14 +36,6 @@
 
 .ficha-tmdb-datos p {
 	line-height: 1.6;
-}
-
-.obra {
-padding: 10px;
-margin: 8px 0;
-background: #fbfaf7;
-border-left: 5px solid var(--verde);
-border-radius: 5px;
 }
 
 @media ( max-width : 520px) {
@@ -1150,6 +1143,13 @@ async function cargarFichaRawg() {
                 // Conservamos el formulario para reutilizarlo
                 // también en las fichas externas de TMDB.
                 const formularioExperiencia = obtenerFormularioExperiencia();
+                
+             // Portada de la obra manual (si tiene). Solo aceptamos https.
+                const portada = obra.imagenUrl && obra.imagenUrl.startsWith("https://")
+                    ? `<img src="${Shelfie.esc(obra.imagenUrl)}"
+                            alt="Portada de ${Shelfie.esc(obra.titulo)}"
+                            class="ficha-tmdb-poster" loading="lazy">`
+                    : "";
 
 
             $("contenido").innerHTML = `
@@ -1159,6 +1159,8 @@ async function cargarFichaRawg() {
                         <h1>${Shelfie.esc(obra.titulo)}</h1>
                         <span id="zona-fav"></span>
                     </div>
+                    
+                    ${portada}
 
                     <p>
                         <b>Creador:</b> ${creador}
@@ -1900,6 +1902,10 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
                         + ", this)'>"
                         + "Leer comentarios ▼"
                         + "</button>"
+                     // ...dentro de div.innerHTML, después del botón "Leer comentarios":
+                        + (r.resenaId
+                            ? "<button class='btn-sec' onclick='Reportes.abrir(\"RESENA\", " + r.resenaId + ")'>🚩 Reportar</button>"
+                            : "")
                         + "<div id='comentarios-"
                         + r.resenaId
                         + "'></div>";
@@ -1976,9 +1982,12 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
 							+ Shelfie.esc(c.autor)	        	                + "</b>"
         	                + "<p>"
 							+ Shelfie.esc(c.texto)        	                + "</p>";
+							+ (c.esMio ? "" :
+	        	                "<button class='btn-sec' onclick='Reportes.abrir(\"COMENTARIO\", " + c.id + ")'>🚩 Reportar</button>")
 
         	            contenedor
         	                .appendChild(div);
+        	            
         	        });
 
         	    const formulario =

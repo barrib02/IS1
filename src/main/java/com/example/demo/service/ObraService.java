@@ -12,6 +12,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.demo.dto.ObraEnvioResponse;
 import com.example.demo.dto.ObraRequest;
@@ -23,6 +24,7 @@ import com.example.demo.entity.Usuario;
 import com.example.demo.repository.ObraRepository;
 import com.example.demo.repository.UsuarioRepository;
 
+import java.io.IOException;
 import java.util.ArrayList;
 import java.util.HashSet;
 import com.example.demo.dto.SearchResultDTO;
@@ -47,14 +49,16 @@ public class ObraService {
 	private final PerfilService perfilService;
 	private final NotificacionService notificacionService;
 	private final UsuarioRepository usuarioRepository;
+	private final CloudinaryService cloudinaryService;   // campo nuevo
 
 	public ObraService(ObraRepository obraRepository, PerfilService perfilService,
-			NotificacionService notificacionService, UsuarioRepository usuarioRepository) {
+			NotificacionService notificacionService, UsuarioRepository usuarioRepository, CloudinaryService cloudinaryService) {
 
 		this.obraRepository = obraRepository;
 		this.perfilService = perfilService;
 		this.notificacionService = notificacionService;
 		this.usuarioRepository = usuarioRepository;
+		this.cloudinaryService = cloudinaryService;
 	}
 
 	// =====================================================================
@@ -431,9 +435,11 @@ public class ObraService {
 	}
 
 	private ObraEnvioResponse aEnvio(Obra obra, String enviadaPor) {
-		return new ObraEnvioResponse(obra.getId(), obra.getTitulo(), obra.getAutor(), obra.getDescripcion(),
-				obra.getTipo() == null ? "" : obra.getTipo().name(), estadoComoTexto(obra),
-				obra.getJustificacionModeracion(), enviadaPor);
+	    ObraEnvioResponse dto = new ObraEnvioResponse(obra.getId(), obra.getTitulo(), obra.getAutor(),
+	            obra.getDescripcion(), obra.getTipo() == null ? "" : obra.getTipo().name(),
+	            estadoComoTexto(obra), obra.getJustificacionModeracion(), enviadaPor);
+	    dto.setImagenUrl(obra.getImagenUrl());   // ← NUEVA
+	    return dto;
 	}
 	
 	@Transactional(readOnly = true)
@@ -453,5 +459,41 @@ public class ObraService {
 	                    obraId
 	            );
 	}
+	
+	// Sube o cambia la portada de una obra manual.
+	// Pueden hacerlo su autor o un moderador (misma regla que editar()).
+	@Transactional
+	public Obra actualizarImagen(String email, Long id, MultipartFile archivo) throws IOException {
+
+	    Obra obra = buscarObra(id);
+	    Usuario usuario = perfilService.obtenerUsuarioPorEmail(email);
+	    boolean esAutor = esAutor(obra, usuario);
+
+	    // Solo el autor o un moderador.
+	    if (!esAutor && !perfilService.esModerador(email)) {
+	        throw new SecurityException("Solo el autor o un moderador pueden cambiar la portada");
+	    }
+
+	    // Las obras de TMDB/Google Books/RAWG ya traen su portada de la API.
+	    if (obra.getFuenteApi() != null) {
+	        throw new IllegalArgumentException("Las obras de APIs externas ya tienen su propia portada");
+	    }
+
+	    // Validamos y subimos a Cloudinary.
+	    String url = cloudinaryService.subirImagenObra(archivo, "goodreads-plus/obras");
+	    obra.setImagenUrl(url);
+
+	    // Una foto nueva también es contenido: si la cambia el autor,
+	    // la obra vuelve a revisión, igual que en editar().
+	    if (esAutor) {
+	        obra.setEstadoValidacion(EstadoValidacion.PENDIENTE);
+	        obra.setValidada(false);
+	        obra.setJustificacionModeracion(null);
+	    }
+
+	    return obraRepository.save(obra);
+	}
+	
+	
 	
 }

@@ -19,7 +19,7 @@ main button {
 	border: none;
 	border-radius: 5px;
 	background-color: var(--verde);
-	color: white;
+	color: var(--texto-sobre-color);
 	cursor: pointer;
 	font: inherit;
 	font-size: 0.95rem;
@@ -30,11 +30,11 @@ main button:hover {
 }
 
 main button.secundario {
-	background-color: #8a7a6b;
+	background-color: var(--boton-secundario);
 }
 
 main button.secundario:hover {
-	background-color: #6e6054;
+	background-color: var(--boton-secundario-hover);
 }
 
 main button.peligro {
@@ -42,7 +42,7 @@ main button.peligro {
 }
 
 main button.peligro:hover {
-	background-color: #962d22;
+	background-color: var(--error-oscuro);
 }
 
 main button:disabled {
@@ -108,7 +108,7 @@ main button.icono {
 	border: 1px solid var(--borde);
 	border-left: 5px solid var(--verde);
 	border-radius: 6px;
-	background: #fbfaf7;
+	background: var(--superficie);
 }
 
 .fav .posicion {
@@ -156,7 +156,7 @@ main button.icono {
 }
 
 .etiqueta.publica {
-	background: #cfe9d9;
+	background: var(--superficie-ok);
 }
 
 /* Formulario para crear una lista */
@@ -227,7 +227,7 @@ main button.icono {
 	height: 130px;
 	object-fit: cover;
 	border-radius: 50%;
-	border: 5px solid white;
+	border: 5px solid var(--borde-avatar);
 	background-color: var(--borde);
 }
 
@@ -302,7 +302,7 @@ main button.icono {
 	overflow: hidden;
 	border: 1px solid var(--borde);
 	border-radius: 6px;
-	background: #fbfaf7;
+	background: var(--superficie);
 	font-size: 0.8rem;
 }
 

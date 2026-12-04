@@ -105,6 +105,7 @@ public class ListaService {
 
 			dto.setFuenteApi(obra.getFuenteApi());
 			dto.setIdExterno(obra.getIdExterno());
+			dto.setImagenUrl(obra.getImagenUrl());   // ← NUEVA: sin esto la lista no recibe la portada
 
 			obras.add(dto);
 		}

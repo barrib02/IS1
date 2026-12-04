@@ -49,7 +49,7 @@ public class SecurityConfig {
                                 "/css/**", "/js/**", "/images/**",
                                 "/favicon.ico", "/subir-obra.html",
                                 "/mis-obras.html",
-                                "/validar-obras.html", "/estado-validacion.html",
+                                "/validar-obras.html", "/estado-validacion.html", "/reportes.html",
                                 "/notificaciones.html",
                                 "/creador.html", "/publicas.html", "/recuperar-password.html",
                                 "/restablecer-password.html")

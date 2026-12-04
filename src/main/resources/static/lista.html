@@ -130,6 +130,16 @@ function pintar() {
 
 	lista.obras.forEach(obra => {
 		const fila = crear("div", undefined, "lista-fila");
+		
+		// Miniatura de la portada (si la obra tiene).
+		if (obra.imagenUrl && obra.imagenUrl.startsWith("https://")) {
+		    const mini = crear("img");
+		    mini.src = obra.imagenUrl;
+		    mini.alt = "";
+		    mini.loading = "lazy";
+		    mini.style.cssText = "width:40px;height:auto;border-radius:4px";
+		    fila.appendChild(mini);
+		}
 
 		const titulo = crear("span", undefined, "titulo");
 		const enlace = crear("a", obra.titulo);

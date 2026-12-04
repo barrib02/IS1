@@ -9,6 +9,15 @@ public class ObraEnvioResponse {
 	private String estadoValidacion;
 	private String justificacion;
 	private String enviadaPor; // nombre del usuario que la subió
+	private String imagenUrl;
+
+	public String getImagenUrl() {
+		return imagenUrl;
+	}
+
+	public void setImagenUrl(String imagenUrl) {
+		this.imagenUrl = imagenUrl;
+	}
 
 	public ObraEnvioResponse(Long id, String titulo, String autor, String descripcion, String tipo,
 			String estadoValidacion, String justificacion, String enviadaPor) {

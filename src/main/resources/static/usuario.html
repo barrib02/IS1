@@ -34,7 +34,7 @@
 	height: 130px;
 	object-fit: cover;
 	border-radius: 50%;
-	border: 5px solid white;
+	border: 5px solid var(--borde-avatar);
 	background-color: var(--borde);
 }
 
@@ -83,20 +83,7 @@
 	padding: 16px;
 	border: 1px solid var(--borde);
 	border-radius: 8px;
-	background: #fbfaf7;
-}
-
-.fav, .lista, .persona {
-	display: flex;
-	flex-wrap: wrap;
-	align-items: center;
-	gap: 8px;
-	padding: 10px;
-	margin-bottom: 8px;
-	border: 1px solid var(--borde);
-	border-left: 5px solid var(--verde);
-	border-radius: 6px;
-	background: #fbfaf7;
+	background: var(--superficie);
 }
 
 .fav .posicion {
@@ -109,14 +96,6 @@
 	flex: 1;
 	min-width: 150px;
 	font-weight: bold;
-}
-
-.mini-avatar {
-	width: 36px;
-	height: 36px;
-	border-radius: 50%;
-	object-fit: cover;
-	background: var(--borde);
 }
 
 .etiqueta-perfil {

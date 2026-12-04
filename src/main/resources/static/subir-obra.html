@@ -44,11 +44,20 @@
 				<label for="descripcion">Descripción</label>
 				<textarea id="descripcion" rows="6" maxlength="4000"></textarea>
 			</div>
-			
+
 			<div class="grupo">
-			<label>Géneros (hasta 5)</label>
-			<div id="generos"></div>
-			<small id="avisoGeneros"></small>
+				<label for="imagen">Portada (JPG, PNG o WEBP, máx. 5 MB)</label> <input
+					type="file" id="imagen" accept="image/jpeg,image/png,image/webp">
+				<!-- Vista previa: aparece al elegir archivo, o con la portada actual al editar -->
+				<img id="previaImagen" alt="Vista previa de la portada" hidden
+					style="max-width: 160px; border-radius: 8px; margin-top: 8px">
+				<small id="avisoImagen"></small>
+			</div>
+
+			<div class="grupo">
+				<label>Géneros (hasta 5)</label>
+				<div id="generos"></div>
+				<small id="avisoGeneros"></small>
 			</div>
 
 			<section id="coincidencias" class="tarjeta" hidden>
@@ -79,6 +88,56 @@
 
 	<script>
 const $ = id => document.getElementById(id);
+//Mismos límites que el servidor (el servidor vuelve a comprobarlos).
+const FORMATOS_IMAGEN = ["image/jpeg", "image/png", "image/webp"];
+const MAX_BYTES_IMAGEN = 5 * 1024 * 1024;
+
+// Al elegir un archivo: lo validamos y mostramos la vista previa.
+$("imagen").addEventListener("change", function () {
+    const archivo = this.files[0];
+    $("avisoImagen").textContent = "";
+
+    if (!archivo) {                       // el usuario canceló la selección
+        $("previaImagen").hidden = true;
+        return;
+    }
+    if (!FORMATOS_IMAGEN.includes(archivo.type)) {
+        $("avisoImagen").textContent = "La imagen debe ser JPG, PNG o WEBP.";
+        this.value = "";                  // descartamos el archivo
+        $("previaImagen").hidden = true;
+        return;
+    }
+    if (archivo.size > MAX_BYTES_IMAGEN) {
+        $("avisoImagen").textContent = "La imagen no puede superar los 5 MB.";
+        this.value = "";
+        $("previaImagen").hidden = true;
+        return;
+    }
+    // URL temporal solo para mostrar la imagen en el navegador.
+    $("previaImagen").src = URL.createObjectURL(archivo);
+    $("previaImagen").hidden = false;
+});
+
+// Sube la foto elegida a la obra indicada. Devuelve true si todo fue bien o no había foto.
+async function subirFoto(idObra) {
+    const archivo = $("imagen").files[0];
+    if (!archivo) { return true; }        // no eligió foto: nada que hacer
+
+    const datos = new FormData();
+    datos.append("archivo", archivo);     // el nombre debe coincidir con @RequestParam("archivo")
+
+    // Sin cabecera Content-Type: el navegador la pone sola con el "boundary".
+    const r = await Shelfie.apiSesion("/api/obras/" + idObra + "/imagen",
+        { method: "POST", body: datos });
+
+    if (!r.ok) {
+        mostrar("La obra se ha guardado, pero la imagen no: "
+            + textoError(r, "No se ha podido subir."), false);
+        return false;
+    }
+    return true;
+}
+
 const JSON_HEADERS = { "Content-Type": "application/json" };
 
 // Si la URL trae ?id=7 estamos EDITANDO la obra 7; si no, creando una nueva.
@@ -158,6 +217,11 @@ async function prepararEdicion() {
 		pintarGeneros(obra.datos.generos || []);
 
 	let avisos = '<p class="callout">Si cambias algo, la obra volverá a <b>revisarse</b> por un moderador antes de aparecer como validada.</p>';
+	
+	if (obra.datos.imagenUrl) {
+	    $("previaImagen").src = obra.datos.imagenUrl;
+	    $("previaImagen").hidden = false;
+	}
 
 	// Si la rechazaron, mostramos el motivo para que sepa qué corregir.
 	if (validacion.datos.estado === "RECHAZADA" && validacion.datos.justificacion) {
@@ -416,6 +480,10 @@ $("formObra").addEventListener("submit", async function (evento) {
 
             return;
         }
+        
+     // La obra ya está guardada: ahora subimos su foto (si la hay).
+        const fotoOk = await subirFoto(r.datos.id);
+        if (!fotoOk) { return; }   // el aviso ya se ha mostrado
 
         const texto = obraId
             ? "Cambios guardados. La obra volverá a ser revisada por un moderador."
@@ -431,6 +499,7 @@ $("formObra").addEventListener("submit", async function (evento) {
         if (!obraId) {
 
 			$("formObra").reset();
+			$("previaImagen").hidden = true;
 			pintarGeneros([]);
 			reiniciarComprobacion();
         }

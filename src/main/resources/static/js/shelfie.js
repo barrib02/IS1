@@ -7,7 +7,47 @@
 (function () {
 
 	const Shelfie = {};
+	// ---------- Tema claro / oscuro ----------
+	const CLAVE_TEMA = "shelfie-tema";
 
+	// Decide el tema: lo que eligió el usuario o, si nunca eligió, el del sistema operativo.
+	function temaInicial() {
+		let guardado = null;
+		// try/catch: localStorage puede estar bloqueado (modo privado, cookies desactivadas...).
+		try { guardado = localStorage.getItem(CLAVE_TEMA); } catch (e) { /* sin acceso */ }
+
+		if (guardado === "claro" || guardado === "oscuro") { return guardado; }
+		return window.matchMedia("(prefers-color-scheme: dark)").matches ? "oscuro" : "claro";
+	}
+
+	// Se aplica en <html>: así las variables CSS cambian antes del primer pintado.
+	document.documentElement.setAttribute("data-tema", temaInicial());
+
+	// Cambia de tema, lo guarda y devuelve el nuevo.
+	Shelfie.alternarTema = function () {
+		const nuevo = document.documentElement.getAttribute("data-tema") === "oscuro" ? "claro" : "oscuro";
+		document.documentElement.setAttribute("data-tema", nuevo);
+		try { localStorage.setItem(CLAVE_TEMA, nuevo); } catch (e) { /* sin acceso */ }
+		return nuevo;
+	};
+
+	// Crea el botón redondo de la barra (🌙 en claro, ☀️ en oscuro).
+	Shelfie.crearBotonTema = function () {
+		const boton = document.createElement("button");
+		boton.type = "button";
+		boton.className = "btn-tema";
+
+		function actualizar() {
+			const oscuro = document.documentElement.getAttribute("data-tema") === "oscuro";
+			boton.textContent = oscuro ? "☀️" : "🌙";
+			boton.setAttribute("aria-label", oscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro");
+		}
+
+		boton.addEventListener("click", function () { Shelfie.alternarTema(); actualizar(); });
+		actualizar();
+		return boton;
+	};
+	
 	// Escapa texto antes de meterlo en innerHTML (evita inyección de HTML/JS).
 	Shelfie.esc = function (texto) {
 		return String(texto == null ? "" : texto).replace(/[&<>"']/g, function (c) {
@@ -131,6 +171,9 @@
 			'<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></button></form>' +
 
 			'<div id="acceso"></div>';
+			
+			// Botón de tema: visible también para quien no ha iniciado sesión.
+			barra.querySelector("#acceso").appendChild(Shelfie.crearBotonTema());
 
 		// Subrayamos la sección en la que estamos.
 		const tipoActual = new URLSearchParams(window.location.search).get("tipo") || "";
@@ -195,6 +238,10 @@
 				enlaceMod.href = "/validar-obras.html";
 				enlaceMod.textContent = "Moderación";
 				barra.querySelector(".enlaces").appendChild(enlaceMod);
+				const enlaceReportes = document.createElement("a");
+				enlaceReportes.href = "/reportes.html";
+				enlaceReportes.textContent = "Reportes";
+				barra.querySelector(".enlaces").appendChild(enlaceReportes);
 			}
 			const enlaceStats = document.createElement("a"); // Rev si es dentro del if anterior o no
 			enlaceStats.href = "/estadisticas.html";

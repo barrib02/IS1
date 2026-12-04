@@ -113,6 +113,9 @@ function pintar() {
 				<details>
 					<summary>Ver descripción</summary>
 					<p>${Shelfie.esc(o.descripcion || "Sin descripción.")}</p>
+					${o.imagenUrl && o.imagenUrl.startsWith("https://")
+					    ? `<img src="${Shelfie.esc(o.imagenUrl)}" alt="Portada propuesta" style="max-width:140px;border-radius:6px">`
+					    : ""}
 				</details>
 
 				${anterior}

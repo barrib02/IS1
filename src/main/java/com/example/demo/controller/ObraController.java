@@ -1,5 +1,6 @@
 package com.example.demo.controller;
 
+import java.io.IOException;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.stream.Collectors;
@@ -16,6 +17,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.multipart.MultipartFile;
 
 import com.example.demo.dto.ModeracionRequest;
 import com.example.demo.dto.ObraEnvioResponse;
@@ -259,6 +262,23 @@ public class ObraController {
 	            .stream()
 	            .map(this::aDTO)
 	            .collect(Collectors.toList());
+	}
+	
+	// Subir o cambiar la portada de una obra: POST /api/obras/{id}/imagen
+	// El archivo viaja como multipart con el nombre "archivo".
+	@PostMapping("/api/obras/{id}/imagen")
+	public Obra subirImagenObra(@PathVariable Long id,
+	        @RequestParam("archivo") MultipartFile archivo,
+	        Authentication auth) throws IOException {
+
+	    return obraService.actualizarImagen(auth.getName(), id, archivo);
+	}
+
+	// Si el archivo supera el límite de Spring, devolvemos un texto claro (413).
+	@ExceptionHandler(MaxUploadSizeExceededException.class)
+	@ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
+	public String archivoDemasiadoGrande(MaxUploadSizeExceededException error) {
+	    return "La imagen no puede superar los 5 MB";
 	}
 	
 }

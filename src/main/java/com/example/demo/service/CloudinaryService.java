@@ -3,6 +3,7 @@ package com.example.demo.service;
 
 import java.io.IOException;
 import java.util.Map;
+import java.util.Set;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -50,4 +51,32 @@ public class CloudinaryService {
 
         return (String) resultado.get("secure_url");
     }
+    
+ // Formatos permitidos para las portadas de obras.
+ // No admitimos SVG porque puede contener scripts.
+ private static final Set<String> FORMATOS_OBRA = Set.of("image/jpeg", "image/png", "image/webp");
+
+ // Tamaño máximo de una portada: 5 MB.
+ private static final long MAX_BYTES_OBRA = 5L * 1024 * 1024;
+
+ // Igual que subirImagen, pero limitando formato y tamaño.
+ public String subirImagenObra(MultipartFile archivo, String carpeta) throws IOException {
+
+     if (archivo == null || archivo.isEmpty()) {
+         throw new IllegalArgumentException("Debes seleccionar una imagen");
+     }
+
+     // Comprobamos el tipo contra una lista cerrada (no solo "empieza por image/").
+     if (!FORMATOS_OBRA.contains(archivo.getContentType())) {
+         throw new IllegalArgumentException("La imagen debe ser JPG, PNG o WEBP");
+     }
+
+     // Comprobamos el tamaño real recibido por el servidor.
+     if (archivo.getSize() > MAX_BYTES_OBRA) {
+         throw new IllegalArgumentException("La imagen no puede superar los 5 MB");
+     }
+
+     // Reutilizamos la subida existente.
+     return subirImagen(archivo, carpeta);
+ }
 }

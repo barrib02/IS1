@@ -10,21 +10,22 @@
 </head>
 <body>
 
-<div id="navbar"></div>
+	<div id="navbar"></div>
 
-<main class="contenedor">
+	<main class="contenedor">
 
-	<div class="cabecera-obra">
-		<h1 style="margin:0">Notificaciones</h1>
-		<button type="button" class="btn btn-sec" id="marcarTodas">Marcar todas como leídas</button>
-	</div>
+		<div class="cabecera-obra">
+			<h1 style="margin: 0">Notificaciones</h1>
+			<button type="button" class="btn btn-sec" id="marcarTodas">Marcar
+				todas como leídas</button>
+		</div>
 
-	<p id="msg" class="msg" role="status" aria-live="polite"></p>
-	<div id="lista"></div>
+		<p id="msg" class="msg" role="status" aria-live="polite"></p>
+		<div id="lista"></div>
 
-</main>
+	</main>
 
-<script>
+	<script>
 const $ = id => document.getElementById(id);
 
 let notificaciones = [];
@@ -52,6 +53,7 @@ function destino(n) {
 		const id = emisorDe(n);
 		return id ? "/usuario.html?id=" + id : "/perfil.html";
 	}
+	if (n.tipo === "CONTENIDO_ELIMINADO") { return n.obraId ? "/work.html?id=" + n.obraId : "/perfil.html"; }
 	return "/mis-obras.html";
 }
 
