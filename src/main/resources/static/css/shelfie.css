@@ -715,6 +715,11 @@ body {
 	margin-top: 8px;
 }
 
+.acciones-derecha {
+    margin-left: auto;
+}
+
+
 /* Fila con un título a la izquierda y etiquetas/botones a la derecha */
 .cabecera-obra {
 	display: flex;

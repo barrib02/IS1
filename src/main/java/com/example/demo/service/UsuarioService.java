@@ -116,6 +116,10 @@ public class UsuarioService {
 		if (usuario == null) {
 			return false;
 		}
+		
+		if (usuario.isSuspendido()) {
+		    return false;
+		}
 
 		// Comprobamos la contraseña cifrada.
 		// Temporalmente no exigimos correo verificado

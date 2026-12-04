@@ -211,4 +211,46 @@ class UsuarioServiceTest {
         verify(repo, never())
                 .save(any(Usuario.class));
     }
+    
+    @Test
+    void usuarioSuspendidoNoPuedeLogin() {
+
+        UsuarioRepository repo =
+                mock(UsuarioRepository.class);
+
+        BCryptPasswordEncoder encoder =
+                mock(BCryptPasswordEncoder.class);
+
+        EmailService emailService =
+                mock(EmailService.class);
+
+        UsuarioService service =
+                new UsuarioService(
+                        repo,
+                        encoder,
+                        emailService);
+
+        Usuario usuario =
+                new Usuario();
+
+        usuario.setEmail("a@test.com");
+        usuario.setPassword("HASH");
+        usuario.setEmailVerificado(true);
+        usuario.setSuspendido(true);
+
+        when(repo.findByEmail("a@test.com"))
+                .thenReturn(
+                        Optional.of(usuario));
+
+        boolean resultado =
+                service.login(
+                        "a@test.com",
+                        "password123");
+
+        assertFalse(resultado);
+    }
+    
+    
+ 
+    
 }

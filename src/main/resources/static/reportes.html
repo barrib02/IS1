@@ -9,22 +9,22 @@
 <script src="/js/shelfie.js"></script>
 </head>
 <body>
-<div id="navbar"></div>
+	<div id="navbar"></div>
 
-<main class="contenedor">
-    <h1>Reportes de contenido</h1>
+	<main class="contenedor">
+		<h1>Reportes de contenido</h1>
 
-    <div id="pestanas" class="pestanas">
-        <button type="button" class="pestana activa" data-estado="PENDIENTE">Pendientes</button>
-        <button type="button" class="pestana" data-estado="RESUELTO">Resueltos</button>
-        <button type="button" class="pestana" data-estado="DESCARTADO">Descartados</button>
-    </div>
+		<div id="pestanas" class="pestanas">
+			<button type="button" class="pestana activa" data-estado="PENDIENTE">Pendientes</button>
+			<button type="button" class="pestana" data-estado="RESUELTO">Resueltos</button>
+			<button type="button" class="pestana" data-estado="DESCARTADO">Descartados</button>
+		</div>
 
-    <p id="msg" class="msg" role="status" aria-live="polite"></p>
-    <div id="lista"></div>
-</main>
+		<p id="msg" class="msg" role="status" aria-live="polite"></p>
+		<div id="lista"></div>
+	</main>
 
-<script>
+	<script>
 const $ = id => document.getElementById(id);
 const JSON_HEADERS = { "Content-Type": "application/json" };
 

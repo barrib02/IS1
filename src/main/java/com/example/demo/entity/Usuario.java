@@ -59,6 +59,17 @@ public class Usuario {
 
 	@Enumerated(EnumType.STRING)
 	private RolUsuario rol = RolUsuario.USUARIO;
+	
+	@Column(nullable = false)
+	private boolean suspendido = false;
+	
+	public boolean isSuspendido() {
+	    return suspendido;
+	}
+
+	public void setSuspendido(boolean suspendido) {
+	    this.suspendido = suspendido;
+	}
 
 	// Constructor vacío necesario para JPA.
 	public Usuario() {
