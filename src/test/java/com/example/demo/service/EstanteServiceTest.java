@@ -15,7 +15,10 @@ import com.example.demo.dto.EstanteResponse;
 import com.example.demo.dto.SearchResultDTO;
 import com.example.demo.entity.Obra;
 import com.example.demo.entity.TipoObra;
+import com.example.demo.repository.ComentarioResenaRepository;
 import com.example.demo.repository.ObraRepository;
+import com.example.demo.repository.ResenaRepository;
+import com.example.demo.repository.ValoracionRepository;
 
 class EstanteServiceTest {
 
@@ -24,6 +27,9 @@ class EstanteServiceTest {
 	private TmdbService tmdbService;
 	private RawgService rawgService;
 	private EstanteService estanteService;
+	private ValoracionRepository valoracionRepository;
+	private ResenaRepository resenaRepository;
+	private ComentarioResenaRepository comentarioResenaRepository;
 
 	private static final String LIBROS_JSON = """
 			{
@@ -84,8 +90,12 @@ class EstanteServiceTest {
 		googleBooksService = mock(GoogleBooksService.class);
 		tmdbService = mock(TmdbService.class);
 		rawgService = mock(RawgService.class);
+		valoracionRepository = mock(ValoracionRepository.class);
+		resenaRepository = mock(ResenaRepository.class);
+		comentarioResenaRepository = mock(ComentarioResenaRepository.class);
 
-		estanteService = new EstanteService(obraRepository, googleBooksService, tmdbService, rawgService);
+		estanteService = new EstanteService(obraRepository, googleBooksService, tmdbService, rawgService,
+				valoracionRepository, resenaRepository, comentarioResenaRepository);
 
 		// Respuestas simuladas de Google Books.
 		when(googleBooksService.obtenerLibrosRecomendados()).thenReturn(LIBROS_JSON);
@@ -121,18 +131,17 @@ class EstanteServiceTest {
 	@Test
 	void debeGenerarEstantesGenerales() {
 
-	    List<EstanteResponse> resultado =
-	            estanteService.obtenerEstantes(null);
+		List<EstanteResponse> resultado = estanteService.obtenerEstantes(null);
 
-	    assertFalse(resultado.isEmpty());
+		assertFalse(resultado.isEmpty());
 
-	    assertNotNull(buscarEstante(resultado, "Libros para perderse"));
+		assertNotNull(buscarEstante(resultado, "Libros para perderse"));
 
-	    assertNotNull(buscarEstante(resultado, "Noches de cine"));
+		assertNotNull(buscarEstante(resultado, "Noches de cine"));
 
-	    assertNotNull(buscarEstante(resultado, "Maratones de fin de semana"));
+		assertNotNull(buscarEstante(resultado, "Maratones de fin de semana"));
 
-	    assertNotNull(buscarEstante(resultado, "Una partida más"));
+		assertNotNull(buscarEstante(resultado, "Una partida más"));
 	}
 
 	@Test
@@ -425,14 +434,13 @@ class EstanteServiceTest {
 	@Test
 	void noDebeGuardarObrasEnNeonAlExplorar() {
 
-		estanteService.obtenerEstantes(null);
+		when(obraRepository.findAll()).thenReturn(List.of());
 
-		// Solo se permiten las dos consultas de lectura.
-		verify(obraRepository).buscarObrasConResenas(isNull(), eq(PageRequest.of(0, 10)));
+		assertDoesNotThrow(() -> estanteService.obtenerEstantes(null));
 
-		verify(obraRepository).buscarObrasOriginalesValidadas(isNull(), eq(PageRequest.of(0, 10)));
+		verify(obraRepository, never()).save(any());
 
-		verifyNoMoreInteractions(obraRepository);
+		verify(obraRepository, never()).saveAll(any());
 	}
 
 	@Test
@@ -529,5 +537,62 @@ class EstanteServiceTest {
 		assertEquals("222", obras.get(0).getIdExterno());
 
 		assertEquals("Juego valido", obras.get(0).getTitulo());
+	}
+
+	@Test
+	void incluyeEstanteDeTendencias() {
+
+		Obra obra = new Obra();
+
+		obra.setId(1L);
+		obra.setTitulo("Obra");
+		obra.setTipo(TipoObra.LIBRO);
+
+		when(obraRepository.findAll()).thenReturn(List.of(obra));
+
+		when(valoracionRepository.countByObraId(1L)).thenReturn(1L);
+
+		when(resenaRepository.countByObraId(1L)).thenReturn(0L);
+
+		when(resenaRepository.findByObraId(1L)).thenReturn(List.of());
+
+		List<EstanteResponse> estantes = estanteService.obtenerEstantes(TipoObra.LIBRO);
+
+		assertTrue(estantes.stream().anyMatch(e -> e.getTitulo().contains("Tendencias")));
+	}
+
+	@Test
+	void tendenciasDesempatanPorResenasYComentarios() {
+
+		Obra obraA = new Obra();
+		obraA.setId(1L);
+		obraA.setTitulo("A");
+		obraA.setTipo(TipoObra.LIBRO);
+
+		Obra obraB = new Obra();
+		obraB.setId(2L);
+		obraB.setTitulo("B");
+		obraB.setTipo(TipoObra.LIBRO);
+
+		when(obraRepository.findAll()).thenReturn(List.of(obraA, obraB));
+
+		when(valoracionRepository.countByObraId(1L)).thenReturn(10L);
+
+		when(valoracionRepository.countByObraId(2L)).thenReturn(10L);
+
+		when(resenaRepository.countByObraId(1L)).thenReturn(5L);
+
+		when(resenaRepository.countByObraId(2L)).thenReturn(2L);
+
+		when(resenaRepository.findByObraId(1L)).thenReturn(List.of());
+
+		when(resenaRepository.findByObraId(2L)).thenReturn(List.of());
+
+		List<EstanteResponse> estantes = estanteService.obtenerEstantes(TipoObra.LIBRO);
+
+		EstanteResponse tendencias = estantes.stream().filter(e -> e.getTitulo().contains("Tendencias")).findFirst()
+				.orElseThrow();
+
+		assertEquals("A", tendencias.getObras().get(0).getTitulo());
 	}
 }

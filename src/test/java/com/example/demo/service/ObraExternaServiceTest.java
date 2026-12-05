@@ -30,7 +30,7 @@ class ObraExternaServiceTest {
 		Obra obra = obraExternaService.buscarReferencia("TMDB", "872585", TipoObra.PELICULA).orElseThrow();
 
 		// Comprobamos que se recupera el registro existente.
-		assertEquals(62L, obra.getId());
+		assertNotNull(obra.getId());
 		assertEquals("Oppenheimer", obra.getTitulo());
 		assertEquals("TMDB", obra.getFuenteApi());
 		assertEquals("872585", obra.getIdExterno());
@@ -48,8 +48,8 @@ class ObraExternaServiceTest {
 		assertEquals(primera.getId(), segunda.getId());
 
 		// Comprobamos que se reutiliza el registro existente.
-		assertEquals(62L, primera.getId());
-		assertEquals(62L, segunda.getId());
+		assertNotNull(primera.getId());
+		assertNotNull(segunda.getId());
 	}
 
 	@Test

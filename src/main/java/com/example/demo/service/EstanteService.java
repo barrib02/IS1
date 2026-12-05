@@ -17,7 +17,10 @@ import com.example.demo.dto.SearchResultDTO;
 import com.example.demo.entity.GeneroObra;
 import com.example.demo.entity.Obra;
 import com.example.demo.entity.TipoObra;
+import com.example.demo.repository.ComentarioResenaRepository;
 import com.example.demo.repository.ObraRepository;
+import com.example.demo.repository.ResenaRepository;
+import com.example.demo.repository.ValoracionRepository;
 
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.json.JsonMapper;
@@ -87,18 +90,25 @@ public class EstanteService {
 	private final GoogleBooksService googleBooksService;
 	private final TmdbService tmdbService;
 	private final RawgService rawgService;
+	private final ValoracionRepository valoracionRepository;
+	private final ResenaRepository resenaRepository;
+	private final ComentarioResenaRepository comentarioRepository;
 
 	private final JsonMapper jsonMapper = JsonMapper.builder().build();
 
 	private final Map<String, EntradaCache> cache = new ConcurrentHashMap<>();
 
 	public EstanteService(ObraRepository obraRepository, GoogleBooksService googleBooksService, TmdbService tmdbService,
-			RawgService rawgService) {
+			RawgService rawgService, ValoracionRepository valoracionRepository, ResenaRepository resenaRepository,
+			ComentarioResenaRepository comentarioRepository) {
 
 		this.obraRepository = obraRepository;
 		this.googleBooksService = googleBooksService;
 		this.tmdbService = tmdbService;
 		this.rawgService = rawgService;
+		this.valoracionRepository = valoracionRepository;
+		this.resenaRepository = resenaRepository;
+		this.comentarioRepository = comentarioRepository;
 	}
 
 	// Genera los estantes generales o los de un tipo concreto.
@@ -124,6 +134,23 @@ public class EstanteService {
 			List<SearchResultDTO> obras = obtenerRecomendacionesPorGenero(p, tipo);
 
 			anadir(estantes, p.titulo(), p.subtitulo(), obras);
+		}
+
+		if (tipo == null) {
+
+			anadir(estantes, "🔥 Tendencias en libros", "Los libros más populares", obtenerTendencias(TipoObra.LIBRO));
+
+			anadir(estantes, "🔥 Tendencias en películas", "Las películas más populares",
+					obtenerTendencias(TipoObra.PELICULA));
+
+			anadir(estantes, "🔥 Tendencias en series", "Las series más populares", obtenerTendencias(TipoObra.SERIE));
+
+			anadir(estantes, "🔥 Tendencias en videojuegos", "Los videojuegos más populares",
+					obtenerTendencias(TipoObra.VIDEOJUEGO));
+
+		} else {
+
+			anadir(estantes, "🔥 Tendencias", "Las obras más populares", obtenerTendencias(tipo));
 		}
 
 		// Obras que han recibido reseñas de nuestros usuarios.
@@ -393,5 +420,55 @@ public class EstanteService {
 		dto.setImagenUrl(obra.getImagenUrl());
 
 		return dto;
+	}
+
+	private List<SearchResultDTO> obtenerTendencias(TipoObra tipo) {
+
+		return obraRepository.findAll().stream()
+
+				.filter(o -> tipo == null || o.getTipo() == tipo)
+
+				.sorted((a, b) -> {
+
+					long valoracionesA = valoracionRepository.countByObraId(a.getId());
+
+					long valoracionesB = valoracionRepository.countByObraId(b.getId());
+
+					if (valoracionesA != valoracionesB) {
+
+						return Long.compare(valoracionesB, valoracionesA);
+					}
+
+					long resenasA = resenaRepository.countByObraId(a.getId());
+
+					long resenasB = resenaRepository.countByObraId(b.getId());
+
+					if (resenasA != resenasB) {
+
+						return Long.compare(resenasB, resenasA);
+					}
+
+					long comentariosA = comentariosTotales(a.getId());
+
+					long comentariosB = comentariosTotales(b.getId());
+
+					return Long.compare(comentariosB, comentariosA);
+
+				})
+
+				.limit(POR_ESTANTE)
+
+				.map(this::convertirObraNeon)
+
+				.toList();
+	}
+
+	private long comentariosTotales(Long obraId) {
+
+		return resenaRepository.findByObraId(obraId).stream().mapToLong(r ->
+
+		comentarioRepository.countByResenaId(r.getId())
+
+		).sum();
 	}
 }

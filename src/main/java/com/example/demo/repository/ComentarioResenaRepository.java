@@ -15,4 +15,6 @@ public interface ComentarioResenaRepository extends JpaRepository<ComentarioRese
 	void deleteByResenaId(Long resenaId);
 
 	void deleteByUsuarioId(Long usuarioId);
+	
+	long countByResenaId(Long resenaId);
 }

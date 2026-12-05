@@ -20,4 +20,5 @@ public interface ResenaRepository extends JpaRepository<Resena, Long> {
     
     void deleteByUsuarioId(Long usuarioId);
     
+    long countByObraId(Long obraId);
 }

@@ -1,6 +1,7 @@
 package com.example.demo.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.doReturn;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -46,6 +47,8 @@ class ObraServiceTest {
 	private NotificacionService notificacionService;
 	@Mock
 	private UsuarioRepository usuarioRepository;
+	@Mock
+	private CloudinaryService cloudinaryService;
 
 	@InjectMocks
 	private ObraService obraService;
@@ -76,8 +79,11 @@ class ObraServiceTest {
 	}
 
 	private Usuario usuarioConId(Long id) {
+
 		Usuario usuario = mock(Usuario.class);
-		when(usuario.getId()).thenReturn(id);
+
+		doReturn(id).when(usuario).getId();
+
 		return usuario;
 	}
 
