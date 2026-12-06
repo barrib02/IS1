@@ -91,6 +91,7 @@ public interface ObraRepository extends JpaRepository<Obra, Long> {
 	@Query("select o from Obra o where " + "o.fuenteApi is null " + "and o.validada = true "
 			+ "and (:tipo is null or o.tipo = :tipo) " + "order by o.id desc")
 	List<Obra> buscarObrasOriginalesValidadas(@Param("tipo") TipoObra tipo, Pageable pageable);
+
 	@Query("""
 			SELECT DISTINCT o
 			FROM Obra o
@@ -99,39 +100,68 @@ public interface ObraRepository extends JpaRepository<Obra, Long> {
 			AND o.id <> :obraId
 			ORDER BY o.id DESC
 			""")
-			List<Obra> buscarSimilares(
-			        @Param("generos") Collection<GeneroObra> generos,
-			        @Param("obraId") Long obraId,
-			        Pageable pageable);
-    // Obras que comparten géneros con otra, ordenadas por nº de géneros en común.
-    // Devuelve filas {id, nºGénerosEnComún}.
-    @Query("""
-            SELECT o.id, COUNT(g)
-            FROM Obra o JOIN o.generos g
-            WHERE g IN :generos
-              AND o.id <> :obraId
-              AND (o.fuenteApi IS NOT NULL OR o.validada = true)
-            GROUP BY o.id
-            ORDER BY COUNT(g) DESC, o.id DESC
-            """)
-    List<Object[]> buscarSimilaresOrdenadas(
-            @Param("generos") Collection<GeneroObra> generos,
-            @Param("obraId") Long obraId,
-            Pageable pageable);
+	List<Obra> buscarSimilares(@Param("generos") Collection<GeneroObra> generos, @Param("obraId") Long obraId,
+			Pageable pageable);
 
-    // Obras de OTROS creadores que comparten alguno de esos géneros.
-    @Query("""
-            SELECT DISTINCT o
-            FROM Obra o JOIN o.generos g
-            WHERE g IN :generos
-              AND o.creador.id <> :creadorId
-              AND (o.fuenteApi IS NOT NULL OR o.validada = true)
-            """)
-    List<Obra> buscarObrasDeOtrosCreadoresPorGeneros(
-            @Param("generos") Collection<GeneroObra> generos,
-            @Param("creadorId") Long creadorId);
-	List<Obra> findTop5ByCreadorIdAndIdNotOrderByIdDesc(
-	        Long creadorId,
-	        Long id);
-    boolean existsByTituloIgnoreCaseAndCreadorId(String titulo, Long creadorId);
+	// Obras que comparten géneros con otra, ordenadas por nº de géneros en común.
+	// Devuelve filas {id, nºGénerosEnComún}.
+	@Query("""
+			SELECT o.id, COUNT(g)
+			FROM Obra o JOIN o.generos g
+			WHERE g IN :generos
+			  AND o.id <> :obraId
+			  AND (o.fuenteApi IS NOT NULL OR o.validada = true)
+			GROUP BY o.id
+			ORDER BY COUNT(g) DESC, o.id DESC
+			""")
+	List<Object[]> buscarSimilaresOrdenadas(@Param("generos") Collection<GeneroObra> generos,
+			@Param("obraId") Long obraId, Pageable pageable);
+
+	// Obras de OTROS creadores que comparten alguno de esos géneros.
+	@Query("""
+			SELECT DISTINCT o
+			FROM Obra o JOIN o.generos g
+			WHERE g IN :generos
+			  AND o.creador.id <> :creadorId
+			  AND (o.fuenteApi IS NOT NULL OR o.validada = true)
+			""")
+	List<Obra> buscarObrasDeOtrosCreadoresPorGeneros(@Param("generos") Collection<GeneroObra> generos,
+			@Param("creadorId") Long creadorId);
+
+	List<Obra> findTop5ByCreadorIdAndIdNotOrderByIdDesc(Long creadorId, Long id);
+
+	boolean existsByTituloIgnoreCaseAndCreadorId(String titulo, Long creadorId);
+
+	// Recupera las obras utilizadas para calcular las preferencias.
+	@Query("""
+			SELECT DISTINCT o
+			FROM Obra o
+			LEFT JOIN FETCH o.generos
+			LEFT JOIN FETCH o.generosExternos
+			WHERE o.id IN :ids
+			""")
+	List<Obra> buscarObrasConTodosLosGeneros(@Param("ids") Collection<Long> ids);
+
+	// Recupera las obras validadas que coinciden con las preferencias.
+	@Query("""
+			SELECT DISTINCT o
+			FROM Obra o
+			LEFT JOIN FETCH o.generos
+			LEFT JOIN FETCH o.generosExternos
+			WHERE o.validada = true
+			AND (
+			    o.id IN (
+			        SELECT x.id FROM Obra x
+			        JOIN x.generos g
+			        WHERE g IN :generos
+			    )
+			    OR o.id IN (
+			        SELECT x.id FROM Obra x
+			        JOIN x.generosExternos g
+			        WHERE g IN :generosExternos
+			    )
+			)
+			""")
+	List<Obra> buscarCandidatasRecomendaciones(@Param("generos") Collection<GeneroObra> generos,
+			@Param("generosExternos") Collection<String> generosExternos);
 }

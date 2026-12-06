@@ -25,6 +25,27 @@
 	margin-bottom: 12px;
 }
 
+@media ( min-width : 769px) {
+	.barra-busqueda .campo-sug {
+		flex: 1 1 0;
+		min-width: 0;
+	}
+	#titulo {
+		width: 100%;
+	}
+	.barra-busqueda #tipo {
+		flex: 0 0 155px;
+		width: 155px;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+	.barra-busqueda #idioma {
+		flex: 0 0 125px;
+		width: 125px;
+		min-width: 0;
+		box-sizing: border-box;
+	}
+}
 </style>
 
 </head>
@@ -43,8 +64,10 @@
 				aria-pressed="true">Obras</button>
 			<button type="button" class="pestana" id="modoListas"
 				aria-pressed="false">Listas</button>
-			<button type="button" class="pestana" id="modoUsuarios" aria-pressed="false">Usuarios</button>
-			<button type="button" class="pestana" id="modoCreadores" aria-pressed="false">Creadores</button>
+			<button type="button" class="pestana" id="modoUsuarios"
+				aria-pressed="false">Usuarios</button>
+			<button type="button" class="pestana" id="modoCreadores"
+				aria-pressed="false">Creadores</button>
 		</div>
 
 		<div class="barra-busqueda">
@@ -60,10 +83,24 @@
 				<option value="PELICULA">Película</option>
 				<option value="SERIE">Serie</option>
 				<option value="VIDEOJUEGO">Videojuego</option>
+			</select> <select id="idioma" aria-label="Idioma de la obra">
+				<option value="">Todos los idiomas</option>
+				<option value="es">Español</option>
+				<option value="en">Inglés</option>
 			</select>
 
 			<button type="button" id="buscar" class="btn">Buscar</button>
 		</div>
+		<section id="seccionRecomendaciones" hidden
+			style="margin-bottom: 30px;">
+
+			<h2>Recomendaciones para ti</h2>
+
+			<p class="msg">Descubre obras según tus gustos y valoraciones.</p>
+
+			<div id="recomendaciones" class="rejilla"></div>
+
+		</section>
 
 		<h2 id="encabezado">Obras recientes</h2>
 		<p id="estado" class="msg" role="status"></p>
@@ -93,6 +130,7 @@ function cambiarModo(nuevo) {
 		boton.setAttribute("aria-pressed", String(m === nuevo));
 	});
 	$("tipo").hidden = (nuevo !== "obras");
+	$("idioma").hidden = (nuevo !== "obras");
 	$("titulo").placeholder = PLACEHOLDER[nuevo];
 	ocultarSugerencias();
 	ejecutar();
@@ -126,8 +164,9 @@ async function ejecutar() {
 
     const texto = $("titulo").value.trim();
     const tipo = $("tipo").value;
+    const idioma = $("idioma").value;
     const miPeticion = ++numeroPeticion;
-
+    cargarRecomendaciones();
     ocultarSugerencias();
 
     let datos;
@@ -159,6 +198,9 @@ async function ejecutar() {
 
             if (tipo) {
                 parametros.set("tipo", tipo);
+            }
+            if (idioma) {
+                parametros.set("idioma", idioma);
             }
 
             datos = await pedir(
@@ -242,13 +284,17 @@ async function ejecutar() {
 	                obra.tipo === "VIDEOJUEGO")
 	        )
 	    ) {
-	        const parametros = new URLSearchParams({
-	            fuente: obra.fuenteApi,
-	            tipo: obra.tipo,
-	            idExterno: obra.idExterno
-	        });
+	    	const parametros = new URLSearchParams({
+	    	    fuente: obra.fuenteApi,
+	    	    tipo: obra.tipo,
+	    	    idExterno: obra.idExterno
+	    	});
 
-	        return "/work.html?" + parametros.toString();
+	    	if (obra.fuenteApi === "TMDB") {
+	    	    parametros.set("idioma", $("idioma").value || "es");
+	    	}
+
+	    	return "/work.html?" + parametros.toString();
 	    }
 
 	    if (obra.id != null) {
@@ -442,11 +488,29 @@ async function sugerir() {
 	if (controladorSug) { controladorSug.abort(); }
 	controladorSug = new AbortController();
 
+	const parametrosSug = new URLSearchParams({
+	    texto: texto
+	});
+
+	if (modo === "obras") {
+
+	    const tipo = $("tipo").value;
+	    const idioma = $("idioma").value;
+
+	    if (tipo) {
+	        parametrosSug.set("tipo", tipo);
+	    }
+
+	    if (idioma) {
+	        parametrosSug.set("idioma", idioma);
+	    }
+	}
+
 	const url = modo === "obras"
-		? "/sugerencias?texto=" + enc(texto)
-		: modo === "listas"
-			? "/api/listas/sugerencias?texto=" + enc(texto)
-			: "/api/perfil/buscar?texto=" + enc(texto);
+	    ? "/sugerencias?" + parametrosSug.toString()
+	    : modo === "listas"
+	        ? "/api/listas/sugerencias?texto=" + enc(texto)
+	        : "/api/perfil/buscar?texto=" + enc(texto);
 
 	try {
 		const r = await Shelfie.api(url, { signal: controladorSug.signal });
@@ -470,7 +534,7 @@ async function sugerir() {
 
 		    // Las obras guardadas en Neon tienen un ID interno.
 		    if (item.id != null) {
-		        return `<a href="/work.html?id=${encodeURIComponent(item.id)}">
+		    	return `<a href="${Shelfie.esc(enlaceObra(item))}">
 		            ${Shelfie.esc(item.titulo)}
 		        </a>`;
 		    }
@@ -508,7 +572,83 @@ $("sugerencias").addEventListener("click", e => {
  ejecutar();
 });
 
+let numeroPeticionRecomendaciones = 0;
 
+function mostrarRecomendacionesEnGeneral() {
+
+    return modo === "obras"
+        && !$("titulo").value.trim()
+        && !$("tipo").value
+        && !$("idioma").value;
+}
+
+async function cargarRecomendaciones() {
+
+    const miPeticion = ++numeroPeticionRecomendaciones;
+
+    const seccion = $("seccionRecomendaciones");
+    const caja = $("recomendaciones");
+
+    seccion.hidden = true;
+
+    if (!mostrarRecomendacionesEnGeneral()) {
+        return;
+    }
+
+    try {
+
+        const respuesta = await Shelfie.api(
+            "/api/recomendaciones"
+        );
+
+        if (miPeticion !== numeroPeticionRecomendaciones
+                || !mostrarRecomendacionesEnGeneral()) {
+            return;
+        }
+
+        if (!respuesta.ok
+                || !Array.isArray(respuesta.datos)
+                || respuesta.datos.length === 0) {
+
+            return;
+        }
+
+        caja.innerHTML = respuesta.datos.map(o => `
+
+            <article class="tarjeta-obra
+                    ${Shelfie.claseTipo(o.tipo)}">
+
+                ${portadaObra(o)}
+
+                ${Shelfie.chipTipo(o.tipo)}
+
+                <h3>
+                    <a href="${Shelfie.esc(enlaceObra(o))}">
+                        ${Shelfie.esc(o.titulo)}
+                    </a>
+                </h3>
+
+                <p class="msg">
+                    ${Shelfie.esc(
+                        (o.generosCompartidos || [])
+                            .map(g => g.replace(/_/g, " "))
+                            .join(" · ")
+                    )}
+                </p>
+
+            </article>
+
+        `).join("");
+
+        seccion.hidden = false;
+
+    } catch (error) {
+
+        if (miPeticion === numeroPeticionRecomendaciones) {
+            seccion.hidden = true;
+        }
+    }
+}
 // ---------- Eventos ----------
 $("buscar").addEventListener("click", ejecutar);
 $("modoObras").addEventListener("click", () => cambiarModo("obras"));
@@ -516,6 +656,7 @@ $("modoListas").addEventListener("click", () => cambiarModo("listas"));
 $("modoUsuarios").addEventListener("click", () => cambiarModo("usuarios"));
 $("modoCreadores").addEventListener("click", () => cambiarModo("creadores"));
 $("tipo").addEventListener("change", ejecutar);                      // filtrar al elegir tipo
+$("idioma").addEventListener("change", ejecutar);
 $("titulo").addEventListener(
 	    "input", Shelfie.debounce(sugerir, 700)
 	);
@@ -529,12 +670,30 @@ $("titulo").addEventListener("keydown", e => {
 document.addEventListener("click", e => {
 	if (!e.target.closest(".campo-sug")) { ocultarSugerencias(); }
 });
-
-// Si llegamos con ?tipo=LIBRO o ?q=texto (desde la barra superior), los aplicamos.
 const params = new URLSearchParams(window.location.search);
-if (params.get("tipo")) { $("tipo").value = params.get("tipo"); }
-if (params.get("q")) { $("titulo").value = params.get("q"); }
+
+//Aplicar el tipo de obra seleccionado desde la barra superior.
+if (params.get("tipo")) {
+ $("tipo").value = params.get("tipo");
+}
+
+//Mostrar la búsqueda de usuarios únicamente en General.
+if (params.get("tipo")) {
+ $("modoUsuarios").style.display = "none";
+}
+
+//Aplicar el texto del buscador superior.
+if (params.get("q")) {
+ $("titulo").value = params.get("q");
+}
+window.addEventListener("pageshow", evento => {
+
+    if (evento.persisted) {
+        cargarRecomendaciones();
+    }
+});
 ejecutar();
+
 </script>
 
 </body>

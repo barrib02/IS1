@@ -5,6 +5,9 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 import java.util.Optional;
+import java.util.Set;
+
+import com.example.demo.entity.GeneroObra;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -83,7 +86,7 @@ class ObraExternaServiceUnitTest {
 
 		// Simulamos el resultado del guardado.
 		when(persistenciaService.guardarReferencia("TMDB", "671", TipoObra.PELICULA,
-				"Harry Potter y la piedra filosofal")).thenReturn(obraGuardada);
+				"Harry Potter y la piedra filosofal", null)).thenReturn(obraGuardada);
 
 		// Ejecutamos el método que queremos probar.
 		Obra resultado = obraExternaService.obtenerOCrearReferencia("TMDB", "671", TipoObra.PELICULA,
@@ -105,7 +108,7 @@ class ObraExternaServiceUnitTest {
 
 		// Verificamos que se solicita el guardado una sola vez.
 		verify(persistenciaService, times(1)).guardarReferencia("TMDB", "671", TipoObra.PELICULA,
-				"Harry Potter y la piedra filosofal");
+				"Harry Potter y la piedra filosofal", null);
 	}
 
 	@Test
@@ -150,7 +153,7 @@ class ObraExternaServiceUnitTest {
 
 		// Simulamos un error de integridad durante el guardado.
 		when(persistenciaService.guardarReferencia("TMDB", "671", TipoObra.PELICULA,
-				"Harry Potter y la piedra filosofal"))
+				"Harry Potter y la piedra filosofal", null))
 				.thenThrow(new org.springframework.dao.DataIntegrityViolationException(
 						"Error de integridad en la base de datos"));
 
@@ -166,7 +169,7 @@ class ObraExternaServiceUnitTest {
 
 		// Comprobamos que solo se intentó guardar una vez.
 		verify(persistenciaService, times(1)).guardarReferencia("TMDB", "671", TipoObra.PELICULA,
-				"Harry Potter y la piedra filosofal");
+				"Harry Potter y la piedra filosofal", null);
 	}
 
 	@Test
@@ -187,7 +190,7 @@ class ObraExternaServiceUnitTest {
 
 		// Simulamos que otro usuario ha guardado la obra primero.
 		when(persistenciaService.guardarReferencia("TMDB", "671", TipoObra.PELICULA,
-				"Harry Potter y la piedra filosofal"))
+				"Harry Potter y la piedra filosofal", null))
 				.thenThrow(new org.springframework.dao.DataIntegrityViolationException("Referencia duplicada"));
 
 		// Permitimos que TransactionTemplate ejecute
@@ -207,7 +210,180 @@ class ObraExternaServiceUnitTest {
 
 		// Solo debe haberse intentado crear una referencia.
 		verify(persistenciaService, times(1)).guardarReferencia("TMDB", "671", TipoObra.PELICULA,
-				"Harry Potter y la piedra filosofal");
+				"Harry Potter y la piedra filosofal", null);
 	}
 
+	@Test
+	void debeEnviarIdiomaAlServicioDePersistencia() {
+
+		Obra obraGuardada = new Obra();
+		obraGuardada.setId(101L);
+		obraGuardada.setIdioma("es");
+
+		when(obraRepository.findByFuenteApiAndIdExternoAndTipo("GOOGLE_BOOKS", "123", TipoObra.LIBRO))
+				.thenReturn(Optional.empty());
+
+		when(persistenciaService.guardarReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO, "Libro de prueba", "es"))
+				.thenReturn(obraGuardada);
+
+		Obra resultado = obraExternaService.obtenerOCrearReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO,
+				"Libro de prueba", "es");
+
+		assertEquals(101L, resultado.getId());
+		assertEquals("es", resultado.getIdioma());
+
+		verify(persistenciaService, times(1)).guardarReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO,
+				"Libro de prueba", "es");
+	}
+
+	@Test
+	void debeReutilizarReferenciaExistenteConIdioma() {
+
+		Obra obraExistente = new Obra();
+		obraExistente.setId(102L);
+		obraExistente.setIdioma("en");
+
+		when(obraRepository.findByFuenteApiAndIdExternoAndTipo("TMDB", "671", TipoObra.PELICULA))
+				.thenReturn(Optional.of(obraExistente));
+
+		Obra resultado = obraExternaService.obtenerOCrearReferencia("TMDB", "671", TipoObra.PELICULA, "Harry Potter",
+				"en");
+
+		assertEquals(102L, resultado.getId());
+		assertEquals("en", resultado.getIdioma());
+
+		verifyNoInteractions(persistenciaService);
+		verify(obraRepository, never()).save(any(Obra.class));
+	}
+
+	@Test
+	void debeRechazarDatosInvalidosAunqueTenganIdioma() {
+
+		assertThrows(IllegalArgumentException.class, () -> obraExternaService.obtenerOCrearReferencia("GOOGLE_BOOKS",
+				"123", TipoObra.PELICULA, "Obra de prueba", "es"));
+
+		assertThrows(IllegalArgumentException.class,
+				() -> obraExternaService.obtenerOCrearReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO, "", "es"));
+
+		verifyNoInteractions(obraRepository, persistenciaService);
+	}
+
+	@Test
+	void debeEnviarGenerosConocidosAlCrearReferencia() {
+
+		Set<GeneroObra> generos = Set.of(GeneroObra.FANTASIA);
+
+		Obra obra = new Obra();
+		obra.setId(200L);
+
+		when(obraRepository.findByFuenteApiAndIdExternoAndTipo("TMDB", "671", TipoObra.PELICULA))
+				.thenReturn(Optional.empty());
+
+		when(persistenciaService.guardarReferencia("TMDB", "671", TipoObra.PELICULA, "Harry Potter", "en", generos))
+				.thenReturn(obra);
+
+		Obra resultado = obraExternaService.obtenerOCrearReferencia("TMDB", "671", TipoObra.PELICULA, "Harry Potter",
+				"en", generos);
+
+		assertEquals(200L, resultado.getId());
+
+		verify(persistenciaService).guardarReferencia("TMDB", "671", TipoObra.PELICULA, "Harry Potter", "en", generos);
+	}
+
+	@Test
+	void debeEnviarGenerosDinamicosAlCrearReferencia() {
+
+		Set<GeneroObra> generos = Set.of();
+		Set<String> externos = Set.of("FICCION", "CLASICOS");
+
+		Obra obra = new Obra();
+		obra.setId(201L);
+
+		when(obraRepository.findByFuenteApiAndIdExternoAndTipo("GOOGLE_BOOKS", "123", TipoObra.LIBRO))
+				.thenReturn(Optional.empty());
+
+		when(persistenciaService.guardarReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO, "Libro", "es", generos,
+				externos)).thenReturn(obra);
+
+		Obra resultado = obraExternaService.obtenerOCrearReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO, "Libro",
+				"es", generos, externos);
+
+		assertEquals(201L, resultado.getId());
+
+		verify(persistenciaService).guardarReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO, "Libro", "es", generos,
+				externos);
+	}
+
+	@Test
+	void debeActualizarGenerosConocidosDeReferenciaExistente() {
+
+		Obra obra = new Obra();
+		obra.setId(62L);
+
+		Set<GeneroObra> generos = Set.of(GeneroObra.DRAMA);
+
+		when(obraRepository.findByFuenteApiAndIdExternoAndTipo("TMDB", "872585", TipoObra.PELICULA))
+				.thenReturn(Optional.of(obra));
+
+		when(persistenciaService.completarMetadatos(62L, "en", generos)).thenReturn(obra);
+
+		Obra resultado = obraExternaService.obtenerOCrearReferencia("TMDB", "872585", TipoObra.PELICULA, "Oppenheimer",
+				"en", generos);
+
+		assertEquals(62L, resultado.getId());
+
+		verify(persistenciaService).completarMetadatos(62L, "en", generos);
+
+		verifyNoMoreInteractions(persistenciaService);
+	}
+
+	@Test
+	void debeActualizarGenerosDinamicosSinCrearOtraReferencia() {
+
+		Obra obra = new Obra();
+		obra.setId(131L);
+
+		Set<GeneroObra> generos = Set.of();
+		Set<String> externos = Set.of("FICCION", "CLASICOS");
+
+		when(obraRepository.findByFuenteApiAndIdExternoAndTipo("GOOGLE_BOOKS", "123", TipoObra.LIBRO))
+				.thenReturn(Optional.of(obra));
+
+		when(persistenciaService.completarMetadatos(131L, "es", generos, externos)).thenReturn(obra);
+
+		Obra resultado = obraExternaService.obtenerOCrearReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO, "Libro",
+				"es", generos, externos);
+
+		assertEquals(131L, resultado.getId());
+
+		verify(persistenciaService).completarMetadatos(131L, "es", generos, externos);
+
+		verifyNoMoreInteractions(persistenciaService);
+	}
+
+	@Test
+	void debeCompletarIdiomaAunqueNoSeEnvienGeneros() {
+
+		Obra obra = new Obra();
+		obra.setId(131L);
+
+		Obra actualizada = new Obra();
+		actualizada.setId(131L);
+		actualizada.setIdioma("es");
+
+		when(obraRepository.findByFuenteApiAndIdExternoAndTipo("GOOGLE_BOOKS", "123", TipoObra.LIBRO))
+				.thenReturn(Optional.of(obra));
+
+		when(persistenciaService.completarMetadatos(131L, "es", Set.of())).thenReturn(actualizada);
+
+		Obra resultado = obraExternaService.obtenerOCrearReferencia("GOOGLE_BOOKS", "123", TipoObra.LIBRO, "Libro",
+				"es");
+
+		assertEquals(131L, resultado.getId());
+		assertEquals("es", resultado.getIdioma());
+
+		verify(persistenciaService).completarMetadatos(131L, "es", Set.of());
+
+		verifyNoMoreInteractions(persistenciaService);
+	}
 }

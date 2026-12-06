@@ -59,16 +59,19 @@ public class Usuario {
 
 	@Enumerated(EnumType.STRING)
 	private RolUsuario rol = RolUsuario.USUARIO;
-	
+
 	@Column(nullable = false)
 	private boolean suspendido = false;
-	
+
+	@Column(name = "pais", length = 2, nullable = false)
+	private String pais = "ES";
+
 	public boolean isSuspendido() {
-	    return suspendido;
+		return suspendido;
 	}
 
 	public void setSuspendido(boolean suspendido) {
-	    this.suspendido = suspendido;
+		this.suspendido = suspendido;
 	}
 
 	// Constructor vacío necesario para JPA.
@@ -223,5 +226,13 @@ public class Usuario {
 	public void setTokenRecuperacionExpiracion(LocalDateTime tokenRecuperacionExpiracion) {
 
 		this.tokenRecuperacionExpiracion = tokenRecuperacionExpiracion;
+	}
+
+	public String getPais() {
+		return pais == null || pais.isBlank() ? "ES" : pais;
+	}
+
+	public void setPais(String pais) {
+		this.pais = pais;
 	}
 }

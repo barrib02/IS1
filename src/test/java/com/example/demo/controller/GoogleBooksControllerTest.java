@@ -40,7 +40,7 @@ class GoogleBooksControllerTest {
 
 		when(googleBooksService.buscarLibros("Harry Potter")).thenReturn(json);
 
-		String resultado = googleBooksController.buscarLibros("Harry Potter");
+		String resultado = googleBooksController.buscarLibros("Harry Potter", null);
 
 		assertEquals(json, resultado);
 
@@ -78,10 +78,70 @@ class GoogleBooksControllerTest {
 
 		when(googleBooksService.buscarLibros("Inexistente")).thenReturn(json);
 
-		String resultado = googleBooksController.buscarLibros("Inexistente");
+		String resultado = googleBooksController.buscarLibros("Inexistente", null);
 
 		assertEquals(json, resultado);
 
 		verify(googleBooksService).buscarLibros("Inexistente");
+	}
+
+	@Test
+	void debeBuscarLibrosEnEspanol() {
+
+		String json = "{\"totalItems\":1}";
+
+		when(googleBooksService.buscarLibros("Harry Potter", "es")).thenReturn(json);
+
+		String resultado = googleBooksController.buscarLibros("Harry Potter", "es");
+
+		assertEquals(json, resultado);
+
+		verify(googleBooksService).buscarLibros("Harry Potter", "es");
+		verifyNoMoreInteractions(googleBooksService);
+	}
+
+	@Test
+	void debeBuscarLibrosEnIngles() {
+
+		String json = "{\"totalItems\":1}";
+
+		when(googleBooksService.buscarLibros("Harry Potter", "en")).thenReturn(json);
+
+		String resultado = googleBooksController.buscarLibros("Harry Potter", "en");
+
+		assertEquals(json, resultado);
+
+		verify(googleBooksService).buscarLibros("Harry Potter", "en");
+		verifyNoMoreInteractions(googleBooksService);
+	}
+
+	@Test
+	void debeBuscarSinFiltroSiIdiomaEstaVacio() {
+
+		String json = "{\"totalItems\":0}";
+
+		when(googleBooksService.buscarLibros("Harry Potter")).thenReturn(json);
+
+		String resultado = googleBooksController.buscarLibros("Harry Potter", "");
+
+		assertEquals(json, resultado);
+
+		verify(googleBooksService).buscarLibros("Harry Potter");
+		verifyNoMoreInteractions(googleBooksService);
+	}
+
+	@Test
+	void debeBuscarSinFiltroSiIdiomaContieneEspacios() {
+
+		String json = "{\"totalItems\":0}";
+
+		when(googleBooksService.buscarLibros("Harry Potter")).thenReturn(json);
+
+		String resultado = googleBooksController.buscarLibros("Harry Potter", "   ");
+
+		assertEquals(json, resultado);
+
+		verify(googleBooksService).buscarLibros("Harry Potter");
+		verifyNoMoreInteractions(googleBooksService);
 	}
 }

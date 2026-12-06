@@ -43,6 +43,26 @@
 		grid-template-columns: 1fr;
 	}
 }
+/* Unificar los títulos de las secciones */
+h2, h3, details>summary {
+	font-family: var(--fuente-titulos);
+	font-size: 1.25rem;
+	font-weight: 700;
+	line-height: 1.3;
+}
+
+/* Separación entre secciones desplegables */
+details {
+	margin-top: 20px;
+}
+
+details>summary {
+	margin: 6px 0;
+}
+
+details[open]>summary {
+	margin-bottom: 12px;
+}
 </style>
 </head>
 
@@ -96,7 +116,9 @@
         const fuenteExterna = parametrosObra.get("fuente");
         const tipoExterno = parametrosObra.get("tipo");
         const idExterno = parametrosObra.get("idExterno");
-
+        const idiomaFicha =
+            parametrosObra.get("idioma") === "en" ? "en" : "es";
+        
         const JSON_HEADERS = {
             "Content-Type": "application/json"
         };
@@ -108,6 +130,10 @@
         let tipoObra = null;
         let todasLasResenas = [];
         let visibles = 3;
+     // Idioma de la obra externa obtenido desde la API.
+        let idiomaExterno = null;
+        let generosExternos = [];
+        let metadatosExternosEnviados = false;
 
         // Crea un elemento con texto seguro.
         function crear(etiqueta, texto, clase) {
@@ -165,8 +191,9 @@
                 : "/api/tmdb/serie/";
 
             const respuesta = await Shelfie.api(
-                ruta + encodeURIComponent(idExterno)
-            );
+            	    ruta + encodeURIComponent(idExterno)
+            	    + "?idioma=" + encodeURIComponent(idiomaFicha)
+            	);
 
             if (!respuesta.ok || !respuesta.datos) {
                 $("contenido").textContent =
@@ -175,7 +202,11 @@
             }
 
             const datos = respuesta.datos;
-
+         // Guardamos el idioma original de la pelicula o serie.
+            idiomaExterno = datos.original_language || null;
+            generosExternos = (datos.genres || [])
+            .map(g => g.name)
+            .filter(Boolean);
             // Consultamos las plataformas disponibles en España.
             const rutaPlataformas = tipoExterno === "PELICULA"
                 ? "/api/tmdb/pelicula/"
@@ -188,9 +219,29 @@
             );
 
             // Seleccionamos únicamente la disponibilidad española.
-            const disponibilidadES = respuestaPlataformas.ok
-                ? respuestaPlataformas.datos?.results?.ES
-                : null;
+            let paisDisponibilidad = "ES";
+
+try {
+
+    const respuestaPais = await Shelfie.api("/api/pais");
+
+    if (respuestaPais.ok && respuestaPais.datos?.pais) {
+
+        paisDisponibilidad = respuestaPais.datos.pais;
+    }
+
+} catch (error) {
+    // España como país predeterminado.
+}
+
+const nombrePais = new Intl.DisplayNames(
+    ["es"],
+    { type: "region" }
+).of(paisDisponibilidad);
+
+const disponibilidadES = respuestaPlataformas.ok
+    ? respuestaPlataformas.datos?.results?.[paisDisponibilidad]
+    : null;
 
             // Generamos las etiquetas de cada plataforma.
             function pintarProveedores(proveedores) {
@@ -207,7 +258,7 @@
 
             const plataformasHTML = disponibilidadES
                 ? `
-                    <h3>Dónde ver en España</h3>
+                    <h3>Dónde ver en ${Shelfie.esc(nombrePais)}</h3>
 
                     <p><b>Suscripción:</b></p>
                     <div>${pintarProveedores(disponibilidadES.flatrate)}</div>
@@ -231,7 +282,7 @@
                     }
                 `
                 : `
-                    <h3>Dónde ver en España</h3>
+                    <h3>Dónde ver en ${Shelfie.esc(nombrePais)}</h3>
                     <p class="vacio">
                         No hay información de plataformas disponible
                         para España en TMDB.
@@ -505,9 +556,10 @@
             }
 
             // Si ya hemos obtenido el ID, lo reutilizamos.
-            if (Number.isInteger(obraId) && obraId > 0) {
-                return obraId;
-            }
+            if (Number.isInteger(obraId) && obraId > 0
+        && metadatosExternosEnviados) {
+    return obraId;
+}
 
             const titulo = document.querySelector(
                 "#contenido h1"
@@ -523,10 +575,12 @@
                     method: "POST",
                     headers: JSON_HEADERS,
                     body: JSON.stringify({
-                    	fuenteApi: fuenteExterna,
+                        fuenteApi: fuenteExterna,
                         idExterno: idExterno,
                         tipo: tipoExterno,
-                        titulo: titulo
+                        titulo: titulo,
+                        idioma: idiomaExterno,
+                        generos: generosExternos
                     })
                 }
             );
@@ -544,6 +598,7 @@
             }
 
             obraId = respuesta.datos.id;
+            metadatosExternosEnviados = true;
 
             return obraId;
         }
@@ -572,7 +627,10 @@
 
                 const datos = respuesta.datos;
                 const info = datos.volumeInfo;
-
+             // Guardamos el idioma del libro.
+                idiomaExterno = info.language || null;
+                generosExternos = (info.categories || [])
+                .filter(Boolean);
                 const titulo = info.title || "Sin título";
                 const autor = (info.authors || []).join(", ") || "Desconocido";
                 const anio = (info.publishedDate || "").slice(0, 4);
@@ -727,6 +785,11 @@ async function cargarFichaRawg() {
         }
 
         const datos = respuesta.datos;
+     // RAWG no proporciona un campo fiable de idioma del videojuego.
+        idiomaExterno = null;
+        generosExternos = (datos.genres || [])
+        .map(g => g.name)
+        .filter(Boolean);
 
         const titulo = datos.name;
         const fecha = datos.released || "Desconocida";
@@ -2201,8 +2264,8 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
             // ------------------------------------------
 
             caja.appendChild(
-                crear("h3", "Guardar en mis listas")
-            );
+    crear("h2", "Guardar en mis listas")
+);
 
             if (
                 !listas.ok ||

@@ -262,4 +262,143 @@ class TmdbServiceTest {
 				() -> tmdbService.obtenerTemporada("1399", 2));
 	}
 
+	@SuppressWarnings({ "unchecked", "rawtypes" })
+	private URI capturarUri() {
+
+		ArgumentCaptor<Function<UriBuilder, URI>> captor = ArgumentCaptor.forClass((Class) Function.class);
+
+		verify(peticion).uri(captor.capture());
+
+		return captor.getValue().apply(UriComponentsBuilder.fromUriString("https://api.themoviedb.org/3"));
+	}
+
+	@Test
+	void debeBuscarPeliculasEnEspanol() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.buscarPeliculas("Harry Potter", "es");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/search/movie", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=es-ES"));
+		assertTrue(uri.getQuery().contains("query=Harry Potter"));
+	}
+
+	@Test
+	void debeBuscarPeliculasEnIngles() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.buscarPeliculas("Harry Potter", "en");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/search/movie", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=en-US"));
+	}
+
+	@Test
+	void debeBuscarSeriesEnEspanol() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.buscarSeries("Breaking Bad", "es");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/search/tv", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=es-ES"));
+	}
+
+	@Test
+	void debeBuscarSeriesEnIngles() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.buscarSeries("Breaking Bad", "en");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/search/tv", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=en-US"));
+	}
+
+	@Test
+	void debeObtenerFichaPeliculaEnEspanol() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.obtenerPelicula("671", "es");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/movie/671", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=es-ES"));
+	}
+
+	@Test
+	void debeObtenerFichaPeliculaEnIngles() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.obtenerPelicula("671", "en");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/movie/671", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=en-US"));
+	}
+
+	@Test
+	void debeObtenerFichaSerieEnEspanol() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.obtenerSerie("1396", "es");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/tv/1396", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=es-ES"));
+	}
+
+	@Test
+	void debeObtenerFichaSerieEnIngles() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.obtenerSerie("1396", "en");
+
+		URI uri = capturarUri();
+
+		assertEquals("/3/tv/1396", uri.getPath());
+		assertTrue(uri.getQuery().contains("language=en-US"));
+	}
+
+	@Test
+	void debeUtilizarEspanolPorDefecto() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.buscarPeliculas("Harry Potter");
+
+		URI uri = capturarUri();
+
+		assertTrue(uri.getQuery().contains("language=es-ES"));
+	}
+
+	@Test
+	void debeUtilizarEspanolSiIdiomaEsNulo() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{}");
+
+		tmdbService.buscarSeries("Breaking Bad", null);
+
+		URI uri = capturarUri();
+
+		assertTrue(uri.getQuery().contains("language=es-ES"));
+	}
+
 }

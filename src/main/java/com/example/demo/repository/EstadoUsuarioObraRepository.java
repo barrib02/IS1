@@ -13,11 +13,14 @@ import java.util.Optional;
 
 @Repository
 public interface EstadoUsuarioObraRepository extends JpaRepository<EstadoUsuarioObra, Long> {
-    
-    Optional<EstadoUsuarioObra> findByUsuarioIdAndObraId(Long usuarioId, Long obraId);
- // Imports: java.util.List y com.example.demo.entity.EstadoObra
-    List<EstadoUsuarioObra> findByUsuarioIdAndEstadoOrderByFechaActualizacionDesc(Long usuarioId, EstadoObra estado);
-    
+
+	Optional<EstadoUsuarioObra> findByUsuarioIdAndObraId(Long usuarioId, Long obraId);
+
+	// Imports: java.util.List y com.example.demo.entity.EstadoObra
+	List<EstadoUsuarioObra> findByUsuarioIdAndEstadoOrderByFechaActualizacionDesc(Long usuarioId, EstadoObra estado);
+
+	List<EstadoUsuarioObra> findByUsuarioId(Long usuarioId);
+
 	// Nº de obras con ese estado por tipo (libros, películas...) en el periodo.
 	@Query("""
 			SELECT o.tipo, COUNT(e)
@@ -40,7 +43,7 @@ public interface EstadoUsuarioObraRepository extends JpaRepository<EstadoUsuario
 			""")
 	List<Object[]> contarGeneros(@Param("usuarioId") Long usuarioId, @Param("estado") EstadoObra estado,
 			@Param("todo") boolean todo, @Param("desde") LocalDateTime desde);
-	
+
 	// Obras con ese estado, con su fecha de finalización, entre dos fechas.
 	@Query("""
 			SELECT e, o
@@ -51,6 +54,6 @@ public interface EstadoUsuarioObraRepository extends JpaRepository<EstadoUsuario
 			""")
 	List<Object[]> completadasEntre(@Param("usuarioId") Long usuarioId, @Param("estado") EstadoObra estado,
 			@Param("desde") LocalDateTime desde, @Param("hasta") LocalDateTime hasta);
-	
+
 	void deleteByUsuarioId(Long usuarioId);
 }

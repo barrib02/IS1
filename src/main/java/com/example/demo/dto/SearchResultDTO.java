@@ -7,6 +7,10 @@ public class SearchResultDTO {
 	private Long id;
 	private String titulo;
 	private String tipo;
+	// Idioma de la obra devuelta por el buscador.
+	private String idioma;
+	// Popularidad de la obra según su fuente de origen.
+	private Double popularidad;
 
 	// API de origen: TMDB, GOOGLE_BOOKS, RAWG o null para obras manuales.
 	private String fuenteApi;
@@ -16,9 +20,12 @@ public class SearchResultDTO {
 
 	// Imagen de portada o póster.
 	private String imagenUrl;
-	
-    // Géneros que comparte con la obra de la que se pide la recomendación.
-    private List<String> generosCompartidos;
+
+	// Géneros que comparte con la obra de la que se pide la recomendación.
+	private List<String> generosCompartidos;
+
+	// Popularidad de la obra dentro de Shelfie.
+	private Long popularidadInterna = 0L;
 
 	public SearchResultDTO() {
 	}
@@ -77,12 +84,36 @@ public class SearchResultDTO {
 		this.imagenUrl = imagenUrl;
 	}
 
-    public List<String> getGenerosCompartidos() {
-        return generosCompartidos;
-    }
+	public List<String> getGenerosCompartidos() {
+		return generosCompartidos;
+	}
 
-    public void setGenerosCompartidos(List<String> generosCompartidos) {
-        this.generosCompartidos = generosCompartidos;
-    }
-	
+	public void setGenerosCompartidos(List<String> generosCompartidos) {
+		this.generosCompartidos = generosCompartidos;
+	}
+
+	public String getIdioma() {
+		return idioma;
+	}
+
+	public void setIdioma(String idioma) {
+		this.idioma = idioma;
+	}
+
+	public Double getPopularidad() {
+		return popularidad;
+	}
+
+	public void setPopularidad(Double popularidad) {
+		this.popularidad = popularidad;
+	}
+
+	public Long getPopularidadInterna() {
+		return popularidadInterna;
+	}
+
+	public void setPopularidadInterna(Long popularidadInterna) {
+		this.popularidadInterna = popularidadInterna == null ? 0L : popularidadInterna;
+	}
+
 }

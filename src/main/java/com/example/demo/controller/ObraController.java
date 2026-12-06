@@ -71,12 +71,17 @@ public class ObraController {
 	// BÚSQUEDA Y FICHA (sin cambios)
 	// =====================================================================
 
-	// Busca obras tanto en Neon como en las APIs externas disponibles.
+	// Busca obras en Neon y las APIs externas, aplicando los filtros.
 	@GetMapping("/search")
 	public List<SearchResultDTO> buscar(@RequestParam(required = false) String titulo,
-			@RequestParam(required = false) TipoObra tipo) {
+			@RequestParam(required = false) TipoObra tipo, @RequestParam(required = false) String idioma) {
 
-		return busquedaUnificadaService.buscar(titulo, tipo);
+		// Si no se selecciona idioma, se priorizan las obras en español.
+		if (idioma == null || idioma.isBlank()) {
+			return busquedaUnificadaService.buscar(titulo, tipo);
+		}
+
+		return busquedaUnificadaService.buscar(titulo, tipo, idioma);
 	}
 
 	@GetMapping("/explorar")
@@ -94,22 +99,34 @@ public class ObraController {
 
 		return ResponseEntity.ok(obra);
 	}
-	
-    @GetMapping("/work/{id}/similares")
-    public List<SearchResultDTO> obtenerSimilares(@PathVariable Long id) {
-        return obraService.obtenerSimilaresConGeneros(id);
-    }
+
+	@GetMapping("/work/{id}/similares")
+	public List<SearchResultDTO> obtenerSimilares(@PathVariable Long id) {
+		return obraService.obtenerSimilaresConGeneros(id);
+	}
 
 	@GetMapping("/sugerencias")
-	public List<SearchResultDTO> obtenerSugerencias(@RequestParam String texto) {
+	public List<SearchResultDTO> obtenerSugerencias(@RequestParam String texto,
+			@RequestParam(required = false) TipoObra tipo, @RequestParam(required = false) String idioma) {
 
-		// No buscamos si el usuario ha escrito menos de 2 caracteres.
 		if (texto == null || texto.trim().length() < 2) {
 			return List.of();
 		}
 
-		// Recuperamos sugerencias de Neon y de las APIs externas.
-		return busquedaUnificadaService.buscar(texto.trim(), null).stream().limit(8).collect(Collectors.toList());
+		List<SearchResultDTO> resultados;
+
+		if (idioma == null || idioma.isBlank()) {
+			resultados = busquedaUnificadaService.buscar(texto.trim(), tipo);
+		} else {
+			resultados = busquedaUnificadaService.buscar(texto.trim(), tipo, idioma);
+		}
+
+		return resultados.stream().limit(8).collect(Collectors.toList());
+	}
+
+	// Mantiene la compatibilidad con las llamadas anteriores.
+	public List<SearchResultDTO> obtenerSugerencias(String texto) {
+		return obtenerSugerencias(texto, null, null);
 	}
 
 	@PutMapping("/work/{id}/estado")
@@ -252,33 +269,27 @@ public class ObraController {
 	public String noEncontrada(NoSuchElementException error) {
 		return error.getMessage();
 	}
-	
-	@GetMapping("/work/{id}/mismo-creador")
-	public List<SearchResultDTO> obrasMismoCreador(
-	        @PathVariable Long id) {
 
-	    return obraService
-	            .obtenerObrasMismoCreador(id)
-	            .stream()
-	            .map(this::aDTO)
-	            .collect(Collectors.toList());
+	@GetMapping("/work/{id}/mismo-creador")
+	public List<SearchResultDTO> obrasMismoCreador(@PathVariable Long id) {
+
+		return obraService.obtenerObrasMismoCreador(id).stream().map(this::aDTO).collect(Collectors.toList());
 	}
-	
+
 	// Subir o cambiar la portada de una obra: POST /api/obras/{id}/imagen
 	// El archivo viaja como multipart con el nombre "archivo".
 	@PostMapping("/api/obras/{id}/imagen")
-	public Obra subirImagenObra(@PathVariable Long id,
-	        @RequestParam("archivo") MultipartFile archivo,
-	        Authentication auth) throws IOException {
+	public Obra subirImagenObra(@PathVariable Long id, @RequestParam("archivo") MultipartFile archivo,
+			Authentication auth) throws IOException {
 
-	    return obraService.actualizarImagen(auth.getName(), id, archivo);
+		return obraService.actualizarImagen(auth.getName(), id, archivo);
 	}
 
 	// Si el archivo supera el límite de Spring, devolvemos un texto claro (413).
 	@ExceptionHandler(MaxUploadSizeExceededException.class)
 	@ResponseStatus(HttpStatus.PAYLOAD_TOO_LARGE)
 	public String archivoDemasiadoGrande(MaxUploadSizeExceededException error) {
-	    return "La imagen no puede superar los 5 MB";
+		return "La imagen no puede superar los 5 MB";
 	}
-	
+
 }

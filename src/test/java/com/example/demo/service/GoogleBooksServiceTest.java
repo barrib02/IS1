@@ -149,4 +149,60 @@ class GoogleBooksServiceTest {
 
 		assertThrows(RestClientException.class, () -> googleBooksService.buscarLibros("Harry Potter"));
 	}
+
+	@Test
+	void debeBuscarLibrosEnEspanol() {
+
+		String json = "{\"items\":[]}";
+
+		when(respuestaHttp.body(String.class)).thenReturn(json);
+
+		String resultado = googleBooksService.buscarLibros("Harry Potter", "es");
+
+		assertEquals(json, resultado);
+		assertTrue(uriConsultada.contains("langRestrict=es"));
+		assertTrue(uriConsultada.contains("q=intitle:Harry%20Potter"));
+		assertTrue(uriConsultada.contains("printType=books"));
+		assertTrue(uriConsultada.contains("key=clave-prueba"));
+	}
+
+	@Test
+	void debeBuscarLibrosEnIngles() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{\"items\":[]}");
+
+		googleBooksService.buscarLibros("Harry Potter", "en");
+
+		assertTrue(uriConsultada.contains("langRestrict=en"));
+	}
+
+	@Test
+	void noDebeFiltrarSiIdiomaEsNulo() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{\"items\":[]}");
+
+		googleBooksService.buscarLibros("Harry Potter", null);
+
+		assertFalse(uriConsultada.contains("langRestrict"));
+	}
+
+	@Test
+	void noDebeFiltrarSiIdiomaEstaVacio() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{\"items\":[]}");
+
+		googleBooksService.buscarLibros("Harry Potter", "");
+
+		assertFalse(uriConsultada.contains("langRestrict"));
+	}
+
+	@Test
+	void noDebeFiltrarSiIdiomaSoloContieneEspacios() {
+
+		when(respuestaHttp.body(String.class)).thenReturn("{\"items\":[]}");
+
+		googleBooksService.buscarLibros("Harry Potter", "   ");
+
+		assertFalse(uriConsultada.contains("langRestrict"));
+	}
 }

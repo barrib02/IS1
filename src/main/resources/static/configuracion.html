@@ -73,6 +73,22 @@
 		</section>
 
 		<section class="tarjeta">
+			<h2>País y disponibilidad</h2>
+
+			<div class="grupo">
+				<label for="pais">País</label> <select id="pais" disabled>
+					<option value="ES">España</option>
+				</select>
+			</div>
+
+			<p class="msg">Mostraremos las plataformas disponibles para
+				películas y series en el país seleccionado.</p>
+
+			<button type="button" class="btn" id="guardarPais" disabled>
+				Guardar país</button>
+		</section>
+
+		<section class="tarjeta">
 			<h2>Privacidad</h2>
 
 			<div class="grupo">
@@ -291,6 +307,86 @@ $("eliminarCuenta").addEventListener("click", async function () {
 		mostrar(textoError(r, "No se ha podido eliminar la cuenta."), false);
 	}
 });
+async function cargarPaises() {
+
+    try {
+
+        const [lista, actual] = await Promise.all([
+            Shelfie.apiSesion("/api/pais/disponibles"),
+            Shelfie.apiSesion("/api/pais")
+        ]);
+
+        if (!lista.ok || !actual.ok
+                || !Array.isArray(lista.datos)) {
+
+            mostrar("No se han podido cargar los países.", false);
+            return;
+        }
+
+        const selector = $("pais");
+
+        selector.replaceChildren();
+
+        lista.datos.forEach(pais => {
+
+            const opcion = document.createElement("option");
+
+            opcion.value = pais.codigo;
+            opcion.textContent = pais.nombre;
+
+            selector.appendChild(opcion);
+        });
+
+        selector.value = actual.datos.pais || "ES";
+
+        selector.disabled = false;
+        $("guardarPais").disabled = false;
+
+    } catch (error) {
+
+        mostrar("No se han podido cargar los países.", false);
+    }
+}
+
+$("guardarPais").addEventListener("click", async function () {
+
+    this.disabled = true;
+    $("pais").disabled = true;
+
+    try {
+
+        const r = await Shelfie.apiSesion(
+            "/api/pais",
+            {
+                method: "PUT",
+                headers: JSON_HEADERS,
+                body: JSON.stringify({
+                    pais: $("pais").value
+                })
+            }
+        );
+
+        if (r.ok) {
+
+            mostrar("País actualizado correctamente.", true);
+
+        } else {
+
+            mostrar("No se ha podido guardar el país.", false);
+        }
+
+    } catch (error) {
+
+        mostrar("No se ha podido guardar el país.", false);
+
+    } finally {
+
+        this.disabled = false;
+        $("pais").disabled = false;
+    }
+});
+
+cargarPaises();
 
 cargar();
 </script>

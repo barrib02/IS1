@@ -57,6 +57,18 @@ public class TmdbObraMapper {
 				obra.setTitulo(resultado.path(campoTitulo).asText());
 
 				obra.setTipo(tipo);
+				// Recuperamos la popularidad de la pelicula o serie.
+				JsonNode popularidad = resultado.path("popularity");
+
+				if (popularidad.isNumber()) {
+					obra.setPopularidad(popularidad.asDouble());
+				}
+				// Obtiene el idioma original de la obra.
+				JsonNode idioma = resultado.path("original_language");
+
+				if (!idioma.isMissingNode() && !idioma.isNull() && !idioma.asText().isBlank()) {
+					obra.setIdioma(idioma.asText());
+				}
 
 				// Obtiene la descripcion de la obra.
 				obra.setDescripcion(resultado.path("overview").asText());

@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
-
+import org.springframework.web.bind.annotation.RequestParam;
 import com.example.demo.service.TmdbService;
 
 @RestController
@@ -21,13 +21,23 @@ public class TmdbController {
 
 	// Devuelve los detalles de una película de TMDB.
 	@GetMapping(value = "/pelicula/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-	public String obtenerPelicula(@PathVariable String id) {
+	public String obtenerPelicula(@PathVariable String id, @RequestParam(required = false) String idioma) {
+
+		if ("en".equalsIgnoreCase(idioma)) {
+			return tmdbService.obtenerPelicula(id, "en");
+		}
+
 		return tmdbService.obtenerPelicula(id);
 	}
 
 	// Devuelve los detalles de una serie de TMDB.
 	@GetMapping(value = "/serie/{id}", produces = MediaType.APPLICATION_JSON_VALUE)
-	public String obtenerSerie(@PathVariable String id) {
+	public String obtenerSerie(@PathVariable String id, @RequestParam(required = false) String idioma) {
+
+		if ("en".equalsIgnoreCase(idioma)) {
+			return tmdbService.obtenerSerie(id, "en");
+		}
+
 		return tmdbService.obtenerSerie(id);
 	}
 

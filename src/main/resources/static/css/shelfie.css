@@ -102,7 +102,8 @@ a {
 	align-items: center;
 	gap: 12px 24px;
 	padding: 10px 16px;
-	background: var(--barra); color : var( --barra-texto);
+	background: var(--barra);
+	color: var(--barra-texto);
 	position: sticky;
 	top: 0;
 	z-index: 10;
@@ -716,9 +717,8 @@ body {
 }
 
 .acciones-derecha {
-    margin-left: auto;
+	margin-left: auto;
 }
-
 
 /* Fila con un título a la izquierda y etiquetas/botones a la derecha */
 .cabecera-obra {
@@ -822,10 +822,16 @@ body {
 
 details summary {
 	cursor: pointer;
+	font-family: var(--fuente-titulos);
+	font-size: 1.5rem;
 	font-weight: bold;
+	line-height: 1.2;
 	margin: 6px 0;
 }
 
+details[open]>summary {
+	margin-bottom: 12px;
+}
 /* ---------- Gráfica mensual: barras apiladas por tipo ---------- */
 .grafica-barras {
 	position: relative;
@@ -953,18 +959,6 @@ details summary {
 	vertical-align: -1px;
 }
 
-/* ---------- Secciones desplegables ---------- */
-.resumen-desplegable {
-	font-family: var(--fuente-titulos);
-	font-size: 1.5rem;
-}
-
-details[open]>.resumen-desplegable {
-	margin-bottom: 12px;
-}
-
-
-
 /* ---------- Diálogo de reporte ---------- */
 dialog.tarjeta {
 	color: var(--tinta); /* el <dialog> no hereda el color del texto */
@@ -999,7 +993,9 @@ dialog::backdrop {
 
 /* ---------- Filas y bloques reutilizables (antes repetidos en varias páginas) ---------- */
 .obra, .persona, .fav, .lista {
-	display: flex; flex-wrap: wrap; align-items: center;
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
 	gap: var(--espacio-3);
 	padding: 10px;
 	margin: var(--espacio-2) 0;
@@ -1008,25 +1004,64 @@ dialog::backdrop {
 	border-left: 5px solid var(--verde);
 	border-radius: 6px;
 }
-.obra.destacada { background: var(--superficie-destacada); border-left-color: var(--ambar); }
-.obra img.mini { width: 48px; height: auto; border-radius: 4px; margin-right: 10px; vertical-align: middle; }
+
+.obra.destacada {
+	background: var(--superficie-destacada);
+	border-left-color: var(--ambar);
+}
+
+.obra img.mini {
+	width: 48px;
+	height: auto;
+	border-radius: 4px;
+	margin-right: 10px;
+	vertical-align: middle;
+}
 
 .mini-avatar {
-	width: 44px; height: 44px; border-radius: 50%;
-	object-fit: cover; background: var(--borde); flex: 0 0 auto;
+	width: 44px;
+	height: 44px;
+	border-radius: 50%;
+	object-fit: cover;
+	background: var(--borde);
+	flex: 0 0 auto;
 }
 
 /* Formularios centrados (login, registro, recuperar y restablecer contraseña) */
-.formulario { max-width: 420px; margin: var(--espacio-4) auto; }
-.formulario .btn { width: 100%; margin-top: var(--espacio-2); }
-.centrado { text-align: center; }
+.formulario {
+	max-width: 420px;
+	margin: var(--espacio-4) auto;
+}
+
+.formulario .btn {
+	width: 100%;
+	margin-top: var(--espacio-2);
+}
+
+.centrado {
+	text-align: center;
+}
 
 /* Campo de contraseña con el botón del ojo */
-.password-container { position: relative; }
-.password-container input { padding-right: 48px; }
+.password-container {
+	position: relative;
+}
+
+.password-container input {
+	padding-right: 48px;
+}
+
 .password-toggle {
-	position: absolute; right: 6px; top: 50%; transform: translateY(-50%);
-	width: 40px; height: 40px; padding: 0;
-	background: transparent; border: 0; cursor: pointer;
-	font-size: 20px; touch-action: none;
+	position: absolute;
+	right: 6px;
+	top: 50%;
+	transform: translateY(-50%);
+	width: 40px;
+	height: 40px;
+	padding: 0;
+	background: transparent;
+	border: 0;
+	cursor: pointer;
+	font-size: 20px;
+	touch-action: none;
 }

@@ -5,6 +5,9 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.function.Supplier;
+import java.util.Comparator;
+import java.util.Locale;
+import java.text.Normalizer;
 
 import org.springframework.stereotype.Service;
 
@@ -24,11 +27,13 @@ public class BusquedaUnificadaService {
 	private final RawgService rawgService;
 	private final TmdbObraMapper tmdbObraMapper;
 	private final TmdbResultadoMapper tmdbResultadoMapper;
+	private final PopularidadService popularidadService;
 
 	private final JsonMapper jsonMapper = new JsonMapper();
 
 	public BusquedaUnificadaService(ObraService obraService, TmdbService tmdbService, TmdbObraMapper tmdbObraMapper,
-			TmdbResultadoMapper tmdbResultadoMapper, GoogleBooksService googleBooksService, RawgService rawgService) {
+			TmdbResultadoMapper tmdbResultadoMapper, GoogleBooksService googleBooksService, RawgService rawgService,
+			PopularidadService popularidadService) {
 
 		this.obraService = obraService;
 		this.tmdbService = tmdbService;
@@ -36,11 +41,169 @@ public class BusquedaUnificadaService {
 		this.tmdbResultadoMapper = tmdbResultadoMapper;
 		this.googleBooksService = googleBooksService;
 		this.rawgService = rawgService;
+		this.popularidadService = popularidadService;
 	}
 
-	// Combina los resultados de Neon y las tres APIs.
+	// Mantiene la compatibilidad con las búsquedas anteriores.
 	public List<SearchResultDTO> buscar(String titulo, TipoObra tipo) {
-		return buscarInternamente(titulo, tipo, false);
+		return buscar(titulo, tipo, null);
+	}
+
+	// Combina, filtra y ordena los resultados de la búsqueda.
+	public List<SearchResultDTO> buscar(String titulo, TipoObra tipo, String idioma) {
+
+		String idiomaNormalizado = normalizarIdioma(idioma);
+
+		List<SearchResultDTO> resultados = buscarInternamente(titulo, tipo, false, idiomaNormalizado);
+
+		if (idiomaNormalizado != null) {
+			resultados = resultados.stream().filter(dto -> "PELICULA".equals(dto.getTipo())
+					|| "SERIE".equals(dto.getTipo()) || idiomaNormalizado.equals(normalizarIdioma(dto.getIdioma())))
+					.toList();
+		}
+
+		completarPopularidadInterna(resultados);
+
+		return ordenarResultados(resultados, titulo, idiomaNormalizado);
+	}
+
+	// Recupera la popularidad interna de las obras registradas.
+	private void completarPopularidadInterna(List<SearchResultDTO> resultados) {
+
+		List<Long> ids = resultados.stream().map(SearchResultDTO::getId).filter(id -> id != null).distinct().toList();
+
+		if (ids.isEmpty()) {
+			return;
+		}
+
+		Map<Long, Long> popularidades = popularidadService.calcularPopularidad(ids);
+
+		for (SearchResultDTO dto : resultados) {
+
+			if (dto.getId() != null) {
+				dto.setPopularidadInterna(popularidades.getOrDefault(dto.getId(), 0L));
+			}
+		}
+	}
+
+	// Ordena los resultados según su relevancia global.
+	private List<SearchResultDTO> ordenarResultados(List<SearchResultDTO> resultados, String titulo, String idioma) {
+
+		List<SearchResultDTO> ordenados = new ArrayList<>(resultados);
+
+		ordenados.sort(Comparator.comparingDouble((SearchResultDTO dto) -> calcularRelevancia(dto, titulo, idioma))
+				.reversed());
+
+		return ordenados;
+	}
+
+	// Combina similitud, popularidad externa, interna e idioma.
+	private double calcularRelevancia(SearchResultDTO dto, String titulo, String idioma) {
+
+		double similitud = calcularSimilitud(titulo, dto.getTitulo()) / 400.0;
+
+		double popularidadExterna = normalizarPopularidad(dto);
+
+		double popularidadInterna = normalizarPopularidadInterna(dto);
+
+		double preferenciaIdioma = idioma == null && "es".equals(normalizarIdioma(dto.getIdioma())) ? 1.0 : 0.0;
+
+		return similitud * 45 + popularidadExterna * 25 + popularidadInterna * 20 + preferenciaIdioma * 10;
+	}
+
+	// Normaliza la popularidad proporcionada por las APIs externas.
+	private double normalizarPopularidad(SearchResultDTO dto) {
+
+		Double popularidad = dto.getPopularidad();
+
+		if (popularidad == null || !Double.isFinite(popularidad) || popularidad <= 0) {
+			return 0.0;
+		}
+
+		String fuente = dto.getFuenteApi();
+
+		double referencia = 100.0;
+
+		if ("TMDB".equals(fuente)) {
+			referencia = 50.0;
+		} else if ("GOOGLE_BOOKS".equals(fuente)) {
+			referencia = 100.0;
+		} else if ("RAWG".equals(fuente)) {
+			referencia = 1000.0;
+		}
+
+		return popularidad / (popularidad + referencia);
+	}
+
+	// Normaliza la popularidad obtenida dentro de Shelfie.
+	private double normalizarPopularidadInterna(SearchResultDTO dto) {
+
+		Long popularidad = dto.getPopularidadInterna();
+
+		if (popularidad == null || popularidad <= 0) {
+			return 0.0;
+		}
+
+		return popularidad / (popularidad + 50.0);
+	}
+
+	// Calcula la relevancia de un titulo respecto a la busqueda.
+	private int calcularSimilitud(String busqueda, String titulo) {
+
+		String texto = normalizarTitulo(busqueda);
+		String nombre = normalizarTitulo(titulo);
+
+		if (texto.isEmpty() || nombre.isEmpty()) {
+			return 0;
+		}
+
+		// Coincidencia exacta.
+		if (nombre.equals(texto)) {
+			return 400;
+		}
+
+		// El titulo comienza por el texto buscado.
+		if (nombre.startsWith(texto)) {
+			return 300;
+		}
+
+		// El titulo contiene el texto buscado.
+		if (nombre.contains(texto)) {
+			return 200;
+		}
+
+		// Coincidencias parciales de palabras.
+		int coincidencias = 0;
+
+		for (String palabra : texto.split(" ")) {
+
+			if (nombre.contains(palabra)) {
+				coincidencias++;
+			}
+		}
+
+		return 100 * coincidencias / texto.split(" ").length;
+	}
+
+	// Elimina diferencias de mayusculas, tildes y puntuacion.
+	private String normalizarTitulo(String titulo) {
+
+		if (titulo == null) {
+			return "";
+		}
+
+		return Normalizer.normalize(titulo, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT)
+				.replaceAll("[^\\p{L}\\p{N}]+", " ").trim();
+	}
+
+	// Normaliza los códigos de idioma.
+	private String normalizarIdioma(String idioma) {
+
+		if (idioma == null || idioma.isBlank()) {
+			return null;
+		}
+
+		return idioma.trim().toLowerCase(Locale.ROOT);
 	}
 
 	// Búsqueda previa al registro manual.
@@ -54,10 +217,11 @@ public class BusquedaUnificadaService {
 			throw new IllegalArgumentException("El tipo de obra es obligatorio");
 		}
 
-		return buscarInternamente(titulo.trim(), tipo, true);
+		return buscarInternamente(titulo.trim(), tipo, true, null);
 	}
 
-	private List<SearchResultDTO> buscarInternamente(String titulo, TipoObra tipo, boolean comprobacionEstricta) {
+	private List<SearchResultDTO> buscarInternamente(String titulo, TipoObra tipo, boolean comprobacionEstricta,
+			String idioma) {
 
 		Map<String, SearchResultDTO> resultados = new LinkedHashMap<>();
 
@@ -75,6 +239,7 @@ public class BusquedaUnificadaService {
 			dto.setFuenteApi(obra.getFuenteApi());
 			dto.setIdExterno(obra.getIdExterno());
 			dto.setImagenUrl(obra.getImagenUrl());
+			dto.setIdioma(obra.getIdioma());
 
 			incorporarResultado(resultados, dto);
 		}
@@ -87,22 +252,23 @@ public class BusquedaUnificadaService {
 		// Google Books.
 		if (tipo == null || tipo == TipoObra.LIBRO) {
 
-			consultarApi(resultados, "Google Books", () -> convertirLibros(googleBooksService.buscarLibros(titulo)),
+			consultarApi(resultados, "Google Books",
+					() -> convertirLibros(idioma == null ? googleBooksService.buscarLibros(titulo)
+							: googleBooksService.buscarLibros(titulo, idioma)),
 					comprobacionEstricta);
 		}
 
-		// Películas de TMDB.
 		if (tipo == null || tipo == TipoObra.PELICULA) {
-
 			consultarApi(resultados, "TMDB películas",
-					() -> convertirTmdb(tmdbService.buscarPeliculas(titulo), "PELICULA"), comprobacionEstricta);
+					() -> convertirTmdb("en".equals(idioma) ? tmdbService.buscarPeliculas(titulo, idioma)
+							: tmdbService.buscarPeliculas(titulo), "PELICULA"),
+					comprobacionEstricta);
 		}
 
-		// Series de TMDB.
 		if (tipo == null || tipo == TipoObra.SERIE) {
-
-			consultarApi(resultados, "TMDB series", () -> convertirTmdb(tmdbService.buscarSeries(titulo), "SERIE"),
-					comprobacionEstricta);
+			consultarApi(resultados, "TMDB series", () -> convertirTmdb(
+					"en".equals(idioma) ? tmdbService.buscarSeries(titulo, idioma) : tmdbService.buscarSeries(titulo),
+					"SERIE"), comprobacionEstricta);
 		}
 
 		// Videojuegos de RAWG.
@@ -161,16 +327,34 @@ public class BusquedaUnificadaService {
 
 		SearchResultDTO existente = resultados.get(referencia);
 
+		// Si la obra todavía no existe, la incorporamos.
 		if (existente == null) {
 			resultados.put(referencia, dto);
 			return;
 		}
 
-		// Conservamos el ID interno de Neon, pero completamos
-		// la portada con la información de la API.
+		// Prioriza el título localizado recibido de TMDB.
+		if ("TMDB".equals(dto.getFuenteApi()) && dto.getId() == null && dto.getTitulo() != null
+				&& !dto.getTitulo().isBlank()) {
+
+			existente.setTitulo(dto.getTitulo());
+		}
+
+		// Completa la imagen si todavía no está disponible.
 		if (existente.getImagenUrl() == null || existente.getImagenUrl().isBlank()) {
 
 			existente.setImagenUrl(dto.getImagenUrl());
+		}
+
+		// Completa el idioma si todavía no está disponible.
+		if (existente.getIdioma() == null || existente.getIdioma().isBlank()) {
+
+			existente.setIdioma(dto.getIdioma());
+		}
+
+		// Actualiza la popularidad externa.
+		if (dto.getPopularidad() != null) {
+			existente.setPopularidad(dto.getPopularidad());
 		}
 	}
 
@@ -235,7 +419,20 @@ public class BusquedaUnificadaService {
 
 			String imagen = info.path("imageLinks").path("thumbnail").asText("");
 
-			resultados.add(crearResultadoExterno("GOOGLE_BOOKS", TipoObra.LIBRO, id, titulo, imagen));
+			SearchResultDTO dto = crearResultadoExterno("GOOGLE_BOOKS", TipoObra.LIBRO, id, titulo, imagen);
+
+			// Recuperamos el idioma del libro.
+			String idioma = info.path("language").asText("");
+
+			dto.setIdioma(idioma.isBlank() ? null : idioma);
+			// Utilizamos el numero de valoraciones como indicador de popularidad.
+			JsonNode valoraciones = info.path("ratingsCount");
+
+			if (valoraciones.isNumber()) {
+				dto.setPopularidad(valoraciones.asDouble());
+			}
+
+			resultados.add(dto);
 		}
 
 		return resultados;
@@ -264,7 +461,16 @@ public class BusquedaUnificadaService {
 
 			String imagen = juego.path("background_image").asText("");
 
-			resultados.add(crearResultadoExterno("RAWG", TipoObra.VIDEOJUEGO, id, titulo, imagen));
+			SearchResultDTO dto = crearResultadoExterno("RAWG", TipoObra.VIDEOJUEGO, id, titulo, imagen);
+
+			// Utilizamos el numero de usuarios que han añadido el juego.
+			JsonNode popularidad = juego.path("added");
+
+			if (popularidad.isNumber()) {
+				dto.setPopularidad(popularidad.asDouble());
+			}
+
+			resultados.add(dto);
 		}
 
 		return resultados;

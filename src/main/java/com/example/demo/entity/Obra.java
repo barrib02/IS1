@@ -35,6 +35,9 @@ public class Obra {
 
 	private String titulo;
 	private String autor;
+	// Idioma original de la obra, identificado mediante su código.
+	@Column(length = 10)
+	private String idioma;
 
 	private Long autorId;
 
@@ -56,6 +59,12 @@ public class Obra {
 	@CollectionTable(name = "obra_generos", joinColumns = @JoinColumn(name = "obra_id"))
 	@Column(name = "genero")
 	private Set<GeneroObra> generos = new HashSet<>();
+	// Generos externos que no tienen equivalencia
+	// en el enumerado de Shelfie.
+	@ElementCollection
+	@CollectionTable(name = "obra_generos_externos", joinColumns = @JoinColumn(name = "obra_id"))
+	@Column(name = "genero", length = 120, nullable = false)
+	private Set<String> generosExternos = new HashSet<>();
 
 	@Column(nullable = false)
 	private boolean validada = false;
@@ -204,6 +213,22 @@ public class Obra {
 
 	public void setImagenUrl(String imagenUrl) {
 		this.imagenUrl = imagenUrl;
+	}
+
+	public String getIdioma() {
+		return idioma;
+	}
+
+	public void setIdioma(String idioma) {
+		this.idioma = idioma;
+	}
+
+	public Set<String> getGenerosExternos() {
+		return generosExternos;
+	}
+
+	public void setGenerosExternos(Set<String> generosExternos) {
+		this.generosExternos = generosExternos == null ? new HashSet<>() : new HashSet<>(generosExternos);
 	}
 
 }

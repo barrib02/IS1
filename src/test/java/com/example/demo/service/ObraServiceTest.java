@@ -79,11 +79,8 @@ class ObraServiceTest {
 	}
 
 	private Usuario usuarioConId(Long id) {
-
 		Usuario usuario = mock(Usuario.class);
-
 		doReturn(id).when(usuario).getId();
-
 		return usuario;
 	}
 
@@ -112,7 +109,9 @@ class ObraServiceTest {
 	void siElAutorEditaUnaObraValidadaVuelveAPendiente() {
 		Obra obra = obraValidadaDelUsuario5();
 		when(obraRepository.findById(1L)).thenReturn(Optional.of(obra));
-		when(perfilService.obtenerUsuarioPorEmail("autor@a.com")).thenReturn(usuarioConId(5L));
+		Usuario usuario = usuarioConId(5L);
+
+		when(perfilService.obtenerUsuarioPorEmail("autor@a.com")).thenReturn(usuario);
 		when(obraRepository.save(any(Obra.class))).thenAnswer(i -> i.getArgument(0));
 
 		Obra resultado = obraService.editar("autor@a.com", 1L, peticion("Nuevo título"));
@@ -126,7 +125,9 @@ class ObraServiceTest {
 	void siElAutorGuardaSinCambiosNoSeRevalida() {
 		Obra obra = obraValidadaDelUsuario5();
 		when(obraRepository.findById(1L)).thenReturn(Optional.of(obra));
-		when(perfilService.obtenerUsuarioPorEmail("autor@a.com")).thenReturn(usuarioConId(5L));
+		Usuario usuario = usuarioConId(5L);
+
+		when(perfilService.obtenerUsuarioPorEmail("autor@a.com")).thenReturn(usuario);
 		when(obraRepository.save(any(Obra.class))).thenAnswer(i -> i.getArgument(0));
 
 		// Mismos datos que ya tenía la obra.
@@ -139,7 +140,9 @@ class ObraServiceTest {
 	@Test
 	void otroUsuarioNoPuedeEditarLaObra() {
 		when(obraRepository.findById(1L)).thenReturn(Optional.of(obraValidadaDelUsuario5()));
-		when(perfilService.obtenerUsuarioPorEmail("otro@a.com")).thenReturn(usuarioConId(9L));
+		Usuario usuario = usuarioConId(9L);
+
+		when(perfilService.obtenerUsuarioPorEmail("otro@a.com")).thenReturn(usuario);
 
 		assertThrows(SecurityException.class, () -> obraService.editar("otro@a.com", 1L, peticion("Hack")));
 
@@ -148,8 +151,14 @@ class ObraServiceTest {
 
 	@Test
 	void editarConTituloVacioFalla() {
-		when(obraRepository.findById(1L)).thenReturn(Optional.of(obraValidadaDelUsuario5()));
-		when(perfilService.obtenerUsuarioPorEmail("autor@a.com")).thenReturn(usuarioConId(5L));
+
+		Usuario usuario = usuarioConId(5L);
+
+		Obra obra = obraValidadaDelUsuario5();
+
+		when(obraRepository.findById(1L)).thenReturn(Optional.of(obra));
+
+		when(perfilService.obtenerUsuarioPorEmail("autor@a.com")).thenReturn(usuario);
 
 		assertThrows(IllegalArgumentException.class, () -> obraService.editar("autor@a.com", 1L, peticion("   ")));
 	}

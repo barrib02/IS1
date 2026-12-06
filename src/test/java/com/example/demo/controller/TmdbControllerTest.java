@@ -34,7 +34,7 @@ class TmdbControllerTest {
 		when(tmdbService.obtenerPelicula("671")).thenReturn(json);
 
 		// Ejecutamos el método real del controlador.
-		String resultado = tmdbController.obtenerPelicula("671");
+		String resultado = tmdbController.obtenerPelicula("671", null);
 
 		// Comprobamos que devuelve la información esperada.
 		assertEquals(json, resultado);
@@ -52,7 +52,7 @@ class TmdbControllerTest {
 		when(tmdbService.obtenerSerie("1399")).thenReturn(json);
 
 		// Ejecutamos el método real del controlador.
-		String resultado = tmdbController.obtenerSerie("1399");
+		String resultado = tmdbController.obtenerSerie("1399", null);
 
 		assertEquals(json, resultado);
 
@@ -151,6 +151,120 @@ class TmdbControllerTest {
 				() -> tmdbController.obtenerTemporada("1399", 2));
 
 		verify(tmdbService).obtenerTemporada("1399", 2);
+		verifyNoMoreInteractions(tmdbService);
+	}
+
+	@Test
+	void debeDevolverPeliculaEnEspanol() {
+
+		String json = """
+				{
+				    "id": 671,
+				    "title": "Harry Potter y la piedra filosofal",
+				    "overview": "Un joven descubre que es un mago."
+				}
+				""";
+
+		when(tmdbService.obtenerPelicula("671")).thenReturn(json);
+
+		String resultado = tmdbController.obtenerPelicula("671", "es");
+
+		assertEquals(json, resultado);
+
+		verify(tmdbService).obtenerPelicula("671");
+		verifyNoMoreInteractions(tmdbService);
+	}
+
+	@Test
+	void debeDevolverPeliculaEnIngles() {
+
+		String json = """
+				{
+				    "id": 671,
+				    "title": "Harry Potter and the Philosopher's Stone",
+				    "overview": "A young boy discovers he is a wizard."
+				}
+				""";
+
+		when(tmdbService.obtenerPelicula("671", "en")).thenReturn(json);
+
+		String resultado = tmdbController.obtenerPelicula("671", "en");
+
+		assertEquals(json, resultado);
+
+		verify(tmdbService).obtenerPelicula("671", "en");
+		verifyNoMoreInteractions(tmdbService);
+	}
+
+	@Test
+	void debeDevolverSerieEnEspanol() {
+
+		String json = """
+				{
+				    "id": 1396,
+				    "name": "Breaking Bad",
+				    "overview": "Un profesor de química cambia de vida."
+				}
+				""";
+
+		when(tmdbService.obtenerSerie("1396")).thenReturn(json);
+
+		String resultado = tmdbController.obtenerSerie("1396", "es");
+
+		assertEquals(json, resultado);
+
+		verify(tmdbService).obtenerSerie("1396");
+		verifyNoMoreInteractions(tmdbService);
+	}
+
+	@Test
+	void debeDevolverSerieEnIngles() {
+
+		String json = """
+				{
+				    "id": 1396,
+				    "name": "Breaking Bad",
+				    "overview": "A chemistry teacher changes his life."
+				}
+				""";
+
+		when(tmdbService.obtenerSerie("1396", "en")).thenReturn(json);
+
+		String resultado = tmdbController.obtenerSerie("1396", "en");
+
+		assertEquals(json, resultado);
+
+		verify(tmdbService).obtenerSerie("1396", "en");
+		verifyNoMoreInteractions(tmdbService);
+	}
+
+	@Test
+	void debeUtilizarEspanolSiElIdiomaEstaVacio() {
+
+		String json = "{\"id\":671,\"title\":\"Harry Potter\"}";
+
+		when(tmdbService.obtenerPelicula("671")).thenReturn(json);
+
+		String resultado = tmdbController.obtenerPelicula("671", "");
+
+		assertEquals(json, resultado);
+
+		verify(tmdbService).obtenerPelicula("671");
+		verifyNoMoreInteractions(tmdbService);
+	}
+
+	@Test
+	void debeAceptarIdiomaInglesEnMayusculas() {
+
+		String json = "{\"id\":1396,\"name\":\"Breaking Bad\"}";
+
+		when(tmdbService.obtenerSerie("1396", "en")).thenReturn(json);
+
+		String resultado = tmdbController.obtenerSerie("1396", "EN");
+
+		assertEquals(json, resultado);
+
+		verify(tmdbService).obtenerSerie("1396", "en");
 		verifyNoMoreInteractions(tmdbService);
 	}
 
