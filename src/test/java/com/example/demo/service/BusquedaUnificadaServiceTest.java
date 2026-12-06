@@ -11,7 +11,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.junit.jupiter.api.AfterEach;
 
 import com.example.demo.dto.SearchResultDTO;
 import com.example.demo.dto.TmdbObraDTO;
@@ -45,6 +47,13 @@ class BusquedaUnificadaServiceTest {
 
 	@Mock
 	private PopularidadService popularidadService;
+	@Spy
+	private EjecutorBusquedaExterna ejecutor = new EjecutorBusquedaExterna();
+
+	@AfterEach
+	void cerrarEjecutor() {
+		ejecutor.cerrar();
+	}
 
 	@Test
 	void debeCombinarNeonYTMDBSinDuplicados() {
@@ -1635,6 +1644,74 @@ class BusquedaUnificadaServiceTest {
 
 		// El título almacenado en la entidad no debe modificarse.
 		assertEquals("Harry Potter y la piedra filosofal", registrada.getTitulo());
+	}
+
+	@Test
+	void debeReutilizarRespuestaExternaEnBusquedasRepetidas() {
+
+		when(googleBooksService.buscarLibros("Harry Potter")).thenReturn("{\"totalItems\":0}");
+
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO);
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO);
+
+		verify(googleBooksService, times(1)).buscarLibros("Harry Potter");
+
+		verify(obraService, times(2)).buscar("Harry Potter", TipoObra.LIBRO);
+	}
+
+	@Test
+	void debeSepararCachePorTitulo() {
+
+		when(googleBooksService.buscarLibros("Harry Potter")).thenReturn("{\"totalItems\":0}");
+
+		when(googleBooksService.buscarLibros("El Hobbit")).thenReturn("{\"totalItems\":0}");
+
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO);
+		busquedaService.buscar("El Hobbit", TipoObra.LIBRO);
+
+		verify(googleBooksService).buscarLibros("Harry Potter");
+		verify(googleBooksService).buscarLibros("El Hobbit");
+	}
+
+	@Test
+	void debeSepararCachePorIdioma() {
+
+		when(googleBooksService.buscarLibros("Harry Potter", "es")).thenReturn("{\"totalItems\":0}");
+
+		when(googleBooksService.buscarLibros("Harry Potter", "en")).thenReturn("{\"totalItems\":0}");
+
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO, "es");
+
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO, "en");
+
+		verify(googleBooksService).buscarLibros("Harry Potter", "es");
+
+		verify(googleBooksService).buscarLibros("Harry Potter", "en");
+	}
+
+	@Test
+	void noDebeGuardarErroresDeApiEnCache() {
+
+		when(googleBooksService.buscarLibros("Harry Potter")).thenThrow(new RuntimeException("Error temporal"))
+				.thenReturn("{\"totalItems\":0}");
+
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO);
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO);
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO);
+
+		verify(googleBooksService, times(2)).buscarLibros("Harry Potter");
+	}
+
+	@Test
+	void comprobacionDeDuplicadosDebeIgnorarCache() {
+
+		when(googleBooksService.buscarLibros("Harry Potter")).thenReturn("{\"totalItems\":0}");
+
+		busquedaService.buscar("Harry Potter", TipoObra.LIBRO);
+
+		busquedaService.comprobarAntesDeRegistrar("Harry Potter", TipoObra.LIBRO);
+
+		verify(googleBooksService, times(2)).buscarLibros("Harry Potter");
 	}
 
 }

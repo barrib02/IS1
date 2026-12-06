@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 import org.springframework.beans.factory.annotation.Autowired;
+import com.example.demo.config.RestClientExternoFactory;
 
 @Service
 public class TmdbService {
@@ -17,7 +18,7 @@ public class TmdbService {
 
 		this.apiKey = apiKey;
 
-		this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+		this.restClient = RestClientExternoFactory.crear(baseUrl);
 	}
 
 	// Constructor para pruebas unitarias con JUnit y Mockito.

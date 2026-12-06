@@ -12,6 +12,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.mockito.Spy;
+import org.junit.jupiter.api.AfterEach;
 
 import com.example.demo.dto.SearchResultDTO;
 import com.example.demo.entity.EstadoObra;
@@ -45,6 +47,14 @@ class RecomendacionServiceTest {
 	private SimilaresExternasService similaresExternasService;
 	@InjectMocks
 	private RecomendacionService recomendacionService;
+
+	@Spy
+	private EjecutorBusquedaExterna ejecutor = new EjecutorBusquedaExterna();
+
+	@AfterEach
+	void cerrarEjecutor() {
+		ejecutor.cerrar();
+	}
 
 	private Obra obra(Long id, GeneroObra... generos) {
 

@@ -13,6 +13,7 @@ import java.util.LinkedHashMap;
 import com.example.demo.entity.TipoObra;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import java.util.concurrent.CompletableFuture;
 
 import com.example.demo.dto.SearchResultDTO;
 import com.example.demo.entity.EstadoObra;
@@ -36,18 +37,20 @@ public class RecomendacionService {
 	private final FavoritoRepository favoritoRepository;
 	private final EstadoUsuarioObraRepository estadoRepository;
 	private final SimilaresExternasService similaresExternasService;
+	private final EjecutorBusquedaExterna ejecutor;
 
 	private final GeneroExternoMapper generoExternoMapper = new GeneroExternoMapper();
 
 	public RecomendacionService(ObraRepository obraRepository, ValoracionRepository valoracionRepository,
 			FavoritoRepository favoritoRepository, EstadoUsuarioObraRepository estadoRepository,
-			SimilaresExternasService similaresExternasService) {
+			SimilaresExternasService similaresExternasService, EjecutorBusquedaExterna ejecutor) {
 
 		this.obraRepository = obraRepository;
 		this.valoracionRepository = valoracionRepository;
 		this.favoritoRepository = favoritoRepository;
 		this.estadoRepository = estadoRepository;
 		this.similaresExternasService = similaresExternasService;
+		this.ejecutor = ejecutor;
 	}
 
 	@Transactional(readOnly = true)
@@ -260,8 +263,7 @@ public class RecomendacionService {
 			resultados.put(claveResultado(dto), dto);
 		}
 
-		// Elegimos como máximo tres obras externas
-		// con las que el usuario tiene mayor afinidad.
+		// Elegimos como máximo tres referencias externas.
 		List<Obra> referencias = obrasPreferencias.stream().filter(Obra::isValidada)
 				.filter(o -> o.getFuenteApi() != null).filter(o -> o.getIdExterno() != null)
 				.filter(o -> puntosPorObra.getOrDefault(o.getId(), 0) > 0)
@@ -269,12 +271,24 @@ public class RecomendacionService {
 						.thenComparing(Obra::getId))
 				.limit(3).toList();
 
+		List<CompletableFuture<List<SearchResultDTO>>> futuros = new ArrayList<>();
+
+		// Lanzamos las consultas simultáneamente.
 		for (Obra referencia : referencias) {
+
+			String fuente = referencia.getFuenteApi();
+			String idExterno = referencia.getIdExterno();
+			TipoObra tipo = referencia.getTipo();
+
+			futuros.add(ejecutor.ejecutar(() -> similaresExternasService.obtener(fuente, idExterno, tipo)));
+		}
+
+		// Procesamos los resultados en el orden original.
+		for (CompletableFuture<List<SearchResultDTO>> futuro : futuros) {
 
 			try {
 
-				List<SearchResultDTO> similares = similaresExternasService.obtener(referencia.getFuenteApi(),
-						referencia.getIdExterno(), referencia.getTipo());
+				List<SearchResultDTO> similares = futuro.join();
 
 				if (similares == null) {
 					continue;

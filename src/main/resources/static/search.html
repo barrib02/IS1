@@ -480,7 +480,8 @@ async function sugerir() {
 	    controladorSug.abort();
 	}
 
-	if (texto.length < 3) {
+	if (texto.length < (modo === "obras" ? 3 : 2)) {
+
 	    ocultarSugerencias();
 	    return;
 	}
@@ -657,10 +658,18 @@ $("modoUsuarios").addEventListener("click", () => cambiarModo("usuarios"));
 $("modoCreadores").addEventListener("click", () => cambiarModo("creadores"));
 $("tipo").addEventListener("change", ejecutar);                      // filtrar al elegir tipo
 $("idioma").addEventListener("change", ejecutar);
-$("titulo").addEventListener(
-	    "input", Shelfie.debounce(sugerir, 700)
-	);
+const sugerirConRetraso = Shelfie.debounce(sugerir, 700);
 
+$("titulo").addEventListener("input", () => {
+
+    if (controladorSug) {
+        controladorSug.abort();
+    }
+
+    ocultarSugerencias();
+
+    sugerirConRetraso();
+});
 $("titulo").addEventListener("keydown", e => {
 	if (e.key === "Enter") { e.preventDefault(); ejecutar(); }       // buscar con Intro
 	if (e.key === "Escape") { ocultarSugerencias(); }

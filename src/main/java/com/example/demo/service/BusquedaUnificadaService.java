@@ -8,6 +8,10 @@ import java.util.function.Supplier;
 import java.util.Comparator;
 import java.util.Locale;
 import java.text.Normalizer;
+import java.util.concurrent.CompletableFuture;
+import java.util.function.Function;
+
+import jakarta.annotation.PreDestroy;
 
 import org.springframework.stereotype.Service;
 
@@ -30,10 +34,13 @@ public class BusquedaUnificadaService {
 	private final PopularidadService popularidadService;
 
 	private final JsonMapper jsonMapper = new JsonMapper();
+	private final CacheBusquedaExterna cache = new CacheBusquedaExterna();
+
+	private final EjecutorBusquedaExterna ejecutor;
 
 	public BusquedaUnificadaService(ObraService obraService, TmdbService tmdbService, TmdbObraMapper tmdbObraMapper,
 			TmdbResultadoMapper tmdbResultadoMapper, GoogleBooksService googleBooksService, RawgService rawgService,
-			PopularidadService popularidadService) {
+			PopularidadService popularidadService, EjecutorBusquedaExterna ejecutor) {
 
 		this.obraService = obraService;
 		this.tmdbService = tmdbService;
@@ -42,6 +49,7 @@ public class BusquedaUnificadaService {
 		this.googleBooksService = googleBooksService;
 		this.rawgService = rawgService;
 		this.popularidadService = popularidadService;
+		this.ejecutor = ejecutor;
 	}
 
 	// Mantiene la compatibilidad con las búsquedas anteriores.
@@ -249,33 +257,65 @@ public class BusquedaUnificadaService {
 			return new ArrayList<>(resultados.values());
 		}
 
-		// Google Books.
+		List<ConsultaExterna> consultas = new ArrayList<>();
+
 		if (tipo == null || tipo == TipoObra.LIBRO) {
 
-			consultarApi(resultados, "Google Books",
-					() -> convertirLibros(idioma == null ? googleBooksService.buscarLibros(titulo)
-							: googleBooksService.buscarLibros(titulo, idioma)),
-					comprobacionEstricta);
+			consultas.add(new ConsultaExterna("Google Books", "GOOGLE_BOOKS",
+					() -> idioma == null ? googleBooksService.buscarLibros(titulo)
+							: googleBooksService.buscarLibros(titulo, idioma),
+					this::convertirLibros));
 		}
 
 		if (tipo == null || tipo == TipoObra.PELICULA) {
-			consultarApi(resultados, "TMDB películas",
-					() -> convertirTmdb("en".equals(idioma) ? tmdbService.buscarPeliculas(titulo, idioma)
-							: tmdbService.buscarPeliculas(titulo), "PELICULA"),
-					comprobacionEstricta);
+
+			consultas.add(new ConsultaExterna("TMDB películas", "TMDB_PELICULA",
+					() -> "en".equals(idioma) ? tmdbService.buscarPeliculas(titulo, idioma)
+							: tmdbService.buscarPeliculas(titulo),
+					json -> convertirTmdb(json, "PELICULA")));
 		}
 
 		if (tipo == null || tipo == TipoObra.SERIE) {
-			consultarApi(resultados, "TMDB series", () -> convertirTmdb(
-					"en".equals(idioma) ? tmdbService.buscarSeries(titulo, idioma) : tmdbService.buscarSeries(titulo),
-					"SERIE"), comprobacionEstricta);
+
+			consultas.add(new ConsultaExterna("TMDB series", "TMDB_SERIE",
+					() -> "en".equals(idioma) ? tmdbService.buscarSeries(titulo, idioma)
+							: tmdbService.buscarSeries(titulo),
+					json -> convertirTmdb(json, "SERIE")));
 		}
 
-		// Videojuegos de RAWG.
 		if (tipo == null || tipo == TipoObra.VIDEOJUEGO) {
 
-			consultarApi(resultados, "RAWG", () -> convertirVideojuegos(rawgService.buscarVideojuegos(titulo)),
-					comprobacionEstricta);
+			consultas.add(new ConsultaExterna("RAWG", "RAWG", () -> rawgService.buscarVideojuegos(titulo),
+					this::convertirVideojuegos));
+		}
+
+		// Las comprobaciones de duplicados consultan
+		// directamente las APIs, sin utilizar la caché.
+		if (comprobacionEstricta) {
+
+			for (ConsultaExterna consulta : consultas) {
+
+				consultarApi(resultados, consulta.nombre(), () -> consulta.conversor().apply(consulta.peticion().get()),
+						true);
+			}
+
+		} else {
+
+			List<CompletableFuture<List<SearchResultDTO>>> futuros = new ArrayList<>();
+
+			// Lanzamos todas las consultas antes de esperar.
+			for (ConsultaExterna consulta : consultas) {
+
+				futuros.add(ejecutor.ejecutar(() -> consultarConCache(consulta, titulo, idioma)));
+			}
+
+			// Incorporamos los resultados en el orden original.
+			for (int i = 0; i < consultas.size(); i++) {
+
+				CompletableFuture<List<SearchResultDTO>> futuro = futuros.get(i);
+
+				consultarApi(resultados, consultas.get(i).nombre(), futuro::join, false);
+			}
 		}
 
 		return new ArrayList<>(resultados.values());
@@ -490,5 +530,31 @@ public class BusquedaUnificadaService {
 		}
 
 		return dto;
+	}
+
+	private record ConsultaExterna(String nombre, String fuente, Supplier<String> peticion,
+			Function<String, List<SearchResultDTO>> conversor) {
+	}
+
+	private List<SearchResultDTO> consultarConCache(ConsultaExterna consulta, String titulo, String idioma) {
+
+		String clave = consulta.fuente() + "|" + (idioma == null ? "" : idioma) + "|" + titulo;
+
+		String json = cache.obtener(clave).orElse(null);
+
+		if (json != null) {
+
+			return consulta.conversor().apply(json);
+		}
+
+		json = consulta.peticion().get();
+
+		// Primero validamos y convertimos la respuesta.
+		List<SearchResultDTO> resultados = consulta.conversor().apply(json);
+
+		// Solo guardamos respuestas procesadas correctamente.
+		cache.guardar(clave, json);
+
+		return resultados;
 	}
 }

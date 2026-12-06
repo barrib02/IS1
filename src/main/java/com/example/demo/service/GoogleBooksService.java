@@ -4,6 +4,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
+import com.example.demo.config.RestClientExternoFactory;
 
 @Service
 public class GoogleBooksService {
@@ -14,7 +15,7 @@ public class GoogleBooksService {
 	@Autowired
 	public GoogleBooksService(@Value("${googlebooks.base-url}") String baseUrl,
 			@Value("${GOOGLE_BOOKS_API_KEY}") String apiKey) {
-		this.restClient = RestClient.builder().baseUrl(baseUrl).build();
+		this.restClient = RestClientExternoFactory.crear(baseUrl);
 		this.apiKey = apiKey;
 	}
 
