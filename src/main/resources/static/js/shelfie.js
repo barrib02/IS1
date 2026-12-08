@@ -425,4 +425,14 @@
     };
 
     window.Shelfie = Shelfie;
+	
+	
+	// Avisos del navegador para las notificaciones nuevas (H5.2).
+	(function () {
+	  var s = document.createElement("script");
+	  s.src = "/js/avisos.js";
+	  s.defer = true;
+	  document.head.appendChild(s);
+	})();
+	
 })();

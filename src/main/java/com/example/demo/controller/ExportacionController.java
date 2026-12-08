@@ -38,6 +38,13 @@ public class ExportacionController {
 		return descarga(exportacionService.exportarResenas(auth.getName(), formato));
 	}
 
+	
+	@GetMapping("/insignias")
+	public ResponseEntity<byte[]> insignias(@RequestParam(defaultValue = "csv") String formato,
+			Authentication auth) {
+		return descarga(exportacionService.exportarInsignias(auth.getName(), formato));
+	}
+	
 	// "attachment" hace que el navegador lo descargue en vez de mostrarlo.
 	private ResponseEntity<byte[]> descarga(ArchivoExportado archivo) {
 		return ResponseEntity.ok()

@@ -14,7 +14,9 @@ import org.springframework.web.bind.annotation.*;
 import com.example.demo.dto.SocialDTOs;
 import com.example.demo.dto.UsuarioBusquedaDTO;
 import com.example.demo.service.SocialService;
-
+import org.springframework.beans.factory.annotation.Autowired;
+import com.example.demo.dto.InsigniaResponse;
+import com.example.demo.service.InsigniaService;
 @RestController
 @RequestMapping("/api")
 public class SocialController {
@@ -23,6 +25,10 @@ public class SocialController {
 	private final FavoritoService favoritoService;
 	private final ListaService listaService;
 
+	@Autowired
+	private InsigniaService insigniaService;
+	
+	
 	public SocialController(SocialService social, FavoritoService favoritoService, ListaService listaService) {
 		this.social = social;
 		this.favoritoService = favoritoService;
@@ -56,6 +62,13 @@ public class SocialController {
 	public List<ListaResponse> listasDe(@PathVariable Long id, Authentication auth) {
 		social.comprobarAcceso(auth.getName(), id);
 		return listaService.listasPublicasDeUsuario(id);
+	}
+	
+	// Insignias de otro usuario: mismo control de acceso que favoritos y listas.
+	@GetMapping("/vista-usuario/{id}/insignias")
+	public List<InsigniaResponse> insigniasDe(@PathVariable Long id, Authentication auth) {
+		social.comprobarAcceso(auth.getName(), id);
+		return insigniaService.insigniasDeUsuario(id);
 	}
 	
 	// ----- Seguir / dejar de seguir -----

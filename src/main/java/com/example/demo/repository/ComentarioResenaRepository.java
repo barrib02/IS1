@@ -17,4 +17,8 @@ public interface ComentarioResenaRepository extends JpaRepository<ComentarioRese
 	void deleteByUsuarioId(Long usuarioId);
 	
 	long countByResenaId(Long resenaId);
+	
+
+	// Para la insignia "Conversador".
+	long countByUsuarioId(Long usuarioId);
 }

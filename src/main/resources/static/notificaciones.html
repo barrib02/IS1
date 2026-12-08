@@ -21,6 +21,9 @@
 		</div>
 
 		<p id="msg" class="msg" role="status" aria-live="polite"></p>
+		
+				<p><a href="/configuracion.html#notificaciones">⚙ Configurar notificaciones</a></p>
+		
 		<div id="lista"></div>
 
 	</main>
@@ -47,6 +50,13 @@ function solicitudDe(n) {
 
 // A dónde lleva cada tipo de notificación al pulsarla.
 function destino(n) {
+	if ((n.tipo === "COMENTARIO_RESENA" || n.tipo === "LIKE_RESENA") && n.obraId) {
+	return "/work.html?id=" + n.obraId + (n.resenaId ? "#resena-" + n.resenaId : "");
+	}
+	if (n.tipo === "NUEVO_SEGUIDOR" || n.tipo === "SOLICITUD_ACEPTADA") {
+	return n.emisorId ? "/usuario.html?id=" + n.emisorId : "/perfil.html";
+	}
+	if (n.tipo === "INSIGNIA") { return "/perfil.html#insignias"; }
 	if (n.tipo === "OBRA_RECHAZADA") { return "/mis-obras.html"; }               // para poder corregirla
 	if (n.tipo === "OBRA_VALIDADA" && n.obraId) { return "/work.html?id=" + n.obraId; }
 	if (n.tipo === "SOLICITUD_SEGUIMIENTO") {
@@ -62,6 +72,10 @@ function etiqueta(n) {
 	if (n.tipo === "OBRA_VALIDADA") { return Shelfie.chipEstado("VALIDADA"); }
 	if (n.tipo === "OBRA_RECHAZADA") { return Shelfie.chipEstado("RECHAZADA"); }
 	if (n.tipo === "SOLICITUD_SEGUIMIENTO") { return '<span class="chip">Solicitud</span>'; }
+	if (n.tipo === "INSIGNIA") { return '<span class="chip">Insignia</span>'; }
+	if (n.tipo === "COMENTARIO_RESENA") { return '<span class="chip">Comentario</span>'; }
+	if (n.tipo === "LIKE_RESENA") { return '<span class="chip">Me gusta</span>'; }
+	if (n.tipo === "NUEVO_SEGUIDOR" || n.tipo === "SOLICITUD_ACEPTADA") { return '<span class="chip">Seguidores</span>'; }
 	return '<span class="chip">Aviso</span>';
 }
 

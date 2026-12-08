@@ -504,11 +504,8 @@ h2, details>summary {
 
 
 		<details class="tarjeta" id="insignias">
-
-			<summary> Insignias </summary>
-
-			<p class="vacio">Próximamente.</p>
-
+		<summary> Insignias </summary>
+		<div id="listaInsignias"><p class="vacio">Cargando insignias...</p></div>
 		</details>
 
 		<details class="tarjeta" id="logros">
@@ -1231,6 +1228,42 @@ h2, details>summary {
         }, "Lista eliminada.");
     }
 
+	
+	// ---------- Insignias (H9.1) ----------
+	async function cargarInsignias() {
+	const caja = document.getElementById("listaInsignias");
+	if (!caja) { return; }
+	const abrir = window.location.hash === "#insignias";
+	const bloque = document.getElementById("insignias");
+	if (abrir && bloque && "open" in bloque) { bloque.open = true; }
+	try {
+	const lista = await api("/api/insignias");
+	caja.innerHTML = "";
+	const conseguidas = lista.filter(i => i.conseguida).length;
+	caja.appendChild(crear("p", conseguidas + " de " + lista.length + " insignias conseguidas"));
+	const rejilla = crear("div", undefined, "rejilla");
+	lista.forEach(i => {
+	const tarjeta = crear("div", undefined, "tarjeta-obra");
+	if (!i.conseguida) { tarjeta.style.opacity = "0.45"; }
+	const icono = crear("div", i.icono);
+	icono.style.fontSize = "2rem";
+	tarjeta.appendChild(icono);
+	tarjeta.appendChild(crear("h3", i.nombre));
+	tarjeta.appendChild(crear("p", i.descripcion));
+	tarjeta.appendChild(crear("small", i.conseguida
+	? "Conseguida el " + new Date(i.fecha).toLocaleDateString("es-ES")
+	: "Bloqueada"));
+	rejilla.appendChild(tarjeta);
+	});
+	caja.appendChild(rejilla);
+	if (abrir && bloque) { bloque.scrollIntoView(); }
+	} catch (error) {
+	caja.innerHTML = "";
+	caja.appendChild(crear("p", "No se han podido cargar las insignias.", "vacio"));
+	}
+	}
+	
+	
     // ---------- Cerrar sesión ----------
 
     document.getElementById("cerrarSesion")
@@ -1257,6 +1290,9 @@ h2, details>summary {
             await cargarFavoritos();
             await cargarListas();
 			await cargarProgreso();
+			
+			cargarInsignias();
+			
         } catch (error) {
             mostrar(error.message, false);
         }

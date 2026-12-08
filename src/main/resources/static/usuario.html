@@ -167,6 +167,11 @@
 				<h2>Listas públicas</h2>
 				<div id="listas"></div>
 			</div>
+			
+			<div class="bloque">
+			<h2>Insignias</h2>
+			<div id="insignias"></div>
+			</div>
 
 		</section>
 
@@ -238,6 +243,7 @@ async function cargar() {
 		$("tipoPerfil").textContent = NOMBRE_PRIVACIDAD[vista.privacidadPerfil] || vista.privacidadPerfil;
 		cargarFavoritos();
 		cargarListas();
+				cargarInsignias();
 	} else {
 		$("contenidoCompleto").hidden = true;
 		$("avisoBloqueado").hidden = false;
@@ -402,6 +408,26 @@ async function cargarListas() {
 			+ (l.descripcion ? "<span>" + esc(l.descripcion) + "</span>" : "") + "</div>";
 	}).join("");
 }
+
+// ---------- Insignias ----------
+async function cargarInsignias() {
+const caja = $("insignias");
+caja.innerHTML = "<p>Cargando…</p>";
+const r = await Shelfie.api("/api/vista-usuario/" + enc(vista.id) + "/insignias");
+if (!r.ok || !Array.isArray(r.datos)) {
+caja.innerHTML = '<p class="msg error">No se han podido cargar las insignias.</p>';
+return;
+}
+if (r.datos.length === 0) {
+caja.innerHTML = '<p class="vacio">Este usuario todavía no tiene insignias.</p>';
+return;
+}
+caja.innerHTML = '<div class="rejilla">' + r.datos.map(i =>
+'<div class="tarjeta-obra"><div style="font-size:2rem">' + esc(i.icono) + "</div><h3>" + esc(i.nombre)
++ "</h3><p>" + esc(i.descripcion) + "</p><small>Conseguida el "
++ esc(new Date(i.fecha).toLocaleDateString("es-ES")) + "</small></div>").join("") + "</div>";
+}
+
 
 cargar();
 </script>

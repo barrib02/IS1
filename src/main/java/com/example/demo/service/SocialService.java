@@ -18,16 +18,20 @@ import com.example.demo.repository.NotificacionSeguimientoRepository;
 import com.example.demo.repository.SeguimientoConsultasRepository;
 import com.example.demo.repository.SolicitudSeguimientoRepository;
 import com.example.demo.repository.UsuarioRepository;
-
+import org.springframework.beans.factory.annotation.Autowired;
 @Service
 public class SocialService {
 
 	private static final String TIPO_SOLICITUD = "SOLICITUD_SEGUIMIENTO";
-
+	private static final String TIPO_SEGUIDOR = "NUEVO_SEGUIDOR";
+	private static final String TIPO_ACEPTADA = "SOLICITUD_ACEPTADA";
 	private final UsuarioRepository usuarios;
 	private final SeguimientoConsultasRepository seguimientos;
 	private final SolicitudSeguimientoRepository solicitudes;
 	private final NotificacionSeguimientoRepository notificaciones;
+
+	@Autowired
+	private PreferenciasNotificacionService preferencias;
 
 	public SocialService(UsuarioRepository usuarios, SeguimientoConsultasRepository seguimientos,
 			SolicitudSeguimientoRepository solicitudes, NotificacionSeguimientoRepository notificaciones) {
@@ -140,6 +144,7 @@ public class SocialService {
 
 		case PUBLICO:
 			seguimientos.save(new Seguimiento(yo, objetivo));
+			avisar(objetivo, yo, TIPO_SEGUIDOR, yo.getNombre() + " ha empezado a seguirte");
 			return "SIGUE";
 
 		case SOLO_AMIGOS:
@@ -151,8 +156,9 @@ public class SocialService {
 			Notificacion aviso = new Notificacion(objetivo.getId(), null, TIPO_SOLICITUD,
 					yo.getNombre() + " quiere seguirte");
 			aviso.setEmisorId(yo.getId());
-			notificaciones.save(aviso);
-			return "SOLICITUD_ENVIADA";
+			if (preferencias.permite(objetivo.getId(), TIPO_SOLICITUD)) {
+				notificaciones.save(aviso);
+			}			return "SOLICITUD_ENVIADA";
 
 		default:
 			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Este perfil es privado");
@@ -197,6 +203,7 @@ public class SocialService {
 		}
 
 		solicitudes.delete(solicitud);
+		avisar(solicitante, yo, TIPO_ACEPTADA, yo.getNombre() + " ha aceptado tu solicitud de seguimiento");
 		limpiarAvisos(yo.getId(), idSolicitante);
 	}
 
@@ -212,6 +219,16 @@ public class SocialService {
 	private void limpiarAvisos(Long destinatarioId, Long emisorId) {
 		notificaciones.deleteAll(notificaciones.findByUsuarioIdAndEmisorIdAndTipo(destinatarioId, emisorId,
 				TIPO_SOLICITUD));
+	}
+	
+	// Crea una notificación (si el destinatario la tiene activada).
+	private void avisar(Usuario destinatario, Usuario emisor, String tipo, String mensaje) {
+		if (!preferencias.permite(destinatario.getId(), tipo)) {
+			return;
+		}
+		Notificacion aviso = new Notificacion(destinatario.getId(), null, tipo, mensaje);
+		aviso.setEmisorId(emisor.getId());
+		notificaciones.save(aviso);
 	}
 	
 	// Lanza 403 si el solicitante no puede ver las listas de ese usuario.

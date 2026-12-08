@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.demo.entity.Notificacion;
 import com.example.demo.entity.Usuario;
 import com.example.demo.repository.NotificacionRepository;
-
+import org.springframework.beans.factory.annotation.Autowired;
 @Service
 public class NotificacionService {
 
@@ -18,6 +18,10 @@ public class NotificacionService {
 
 	private final NotificacionRepository notificacionRepository;
 	private final PerfilService perfilService;
+	
+
+	@Autowired
+	private PreferenciasNotificacionService preferencias;
 
 	public NotificacionService(NotificacionRepository notificacionRepository, PerfilService perfilService) {
 		this.notificacionRepository = notificacionRepository;
@@ -27,7 +31,10 @@ public class NotificacionService {
 	// Crea una notificación para un usuario (lo usa ObraService al validar o rechazar).
 	@Transactional
 	public Notificacion crear(Long usuarioId, Long obraId, String tipo, String mensaje) {
-
+		// Si el usuario ha desactivado esta categoría, no se crea la notificación.
+		if (!preferencias.permite(usuarioId, tipo)) {
+			return null;
+		}
 		// Si el mensaje es demasiado largo (justificaciones extensas) lo recortamos.
 		String texto = mensaje.length() > MAX_MENSAJE ? mensaje.substring(0, MAX_MENSAJE - 1) + "…" : mensaje;
 

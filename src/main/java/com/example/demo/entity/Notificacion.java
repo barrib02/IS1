@@ -35,13 +35,30 @@ public class Notificacion {
 
 	@Column(nullable = false)
 	private LocalDateTime fecha;
-	
+
 	// Usuario que provoca el aviso (por ejemplo, quien envía una solicitud).
 	@Column(name = "emisor_id")
 	private Long emisorId;
 
-	public Long getEmisorId() { return emisorId; }
-	public void setEmisorId(Long emisorId) { this.emisorId = emisorId; }
+	public Long getEmisorId() {
+		return emisorId;
+	}
+
+	public void setEmisorId(Long emisorId) {
+		this.emisorId = emisorId;
+	}
+
+	// Reseña a la que lleva la notificación (comentarios y me gusta).
+	@Column(name = "resena_id")
+	private Long resenaId;
+
+	public Long getResenaId() {
+		return resenaId;
+	}
+
+	public void setResenaId(Long resenaId) {
+		this.resenaId = resenaId;
+	}
 
 	// Constructor vacío necesario para JPA.
 	public Notificacion() {
@@ -56,23 +73,55 @@ public class Notificacion {
 		this.fecha = LocalDateTime.now();
 	}
 
-	public Long getId() { return id; }
+	public Long getId() {
+		return id;
+	}
 
-	public Long getUsuarioId() { return usuarioId; }
-	public void setUsuarioId(Long usuarioId) { this.usuarioId = usuarioId; }
+	public Long getUsuarioId() {
+		return usuarioId;
+	}
 
-	public Long getObraId() { return obraId; }
-	public void setObraId(Long obraId) { this.obraId = obraId; }
+	public void setUsuarioId(Long usuarioId) {
+		this.usuarioId = usuarioId;
+	}
 
-	public String getTipo() { return tipo; }
-	public void setTipo(String tipo) { this.tipo = tipo; }
+	public Long getObraId() {
+		return obraId;
+	}
 
-	public String getMensaje() { return mensaje; }
-	public void setMensaje(String mensaje) { this.mensaje = mensaje; }
+	public void setObraId(Long obraId) {
+		this.obraId = obraId;
+	}
 
-	public boolean isLeida() { return leida; }
-	public void setLeida(boolean leida) { this.leida = leida; }
+	public String getTipo() {
+		return tipo;
+	}
 
-	public LocalDateTime getFecha() { return fecha; }
-	public void setFecha(LocalDateTime fecha) { this.fecha = fecha; }
+	public void setTipo(String tipo) {
+		this.tipo = tipo;
+	}
+
+	public String getMensaje() {
+		return mensaje;
+	}
+
+	public void setMensaje(String mensaje) {
+		this.mensaje = mensaje;
+	}
+
+	public boolean isLeida() {
+		return leida;
+	}
+
+	public void setLeida(boolean leida) {
+		this.leida = leida;
+	}
+
+	public LocalDateTime getFecha() {
+		return fecha;
+	}
+
+	public void setFecha(LocalDateTime fecha) {
+		this.fecha = fecha;
+	}
 }

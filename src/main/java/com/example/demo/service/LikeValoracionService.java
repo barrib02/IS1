@@ -14,6 +14,7 @@ import com.example.demo.repository.NotificacionSeguimientoRepository;
 import com.example.demo.repository.ResenaRepository;
 import com.example.demo.repository.UsuarioRepository;
 import com.example.demo.repository.ValoracionRepository;
+import org.springframework.beans.factory.annotation.Autowired;
 
 @Service
 public class LikeValoracionService {
@@ -23,6 +24,9 @@ public class LikeValoracionService {
 	private final ValoracionRepository valoracionRepository;
 	private final ResenaRepository resenaRepository;
 	private final NotificacionSeguimientoRepository notificaciones;
+
+	@Autowired
+	private PreferenciasNotificacionService preferencias;
 
 	private static final String TIPO_AVISO = "LIKE_RESENA";
 
@@ -89,6 +93,9 @@ public class LikeValoracionService {
 
 		aviso.setEmisorId(usuario.getId());
 
-		notificaciones.save(aviso);
+		aviso.setResenaId(resena.getId());
+		if (preferencias.permite(destinatario, TIPO_AVISO)) {
+			notificaciones.save(aviso);
+		}
 	}
 }

@@ -24,7 +24,11 @@ import com.example.demo.repository.ListaRepository;
 import com.example.demo.repository.ObraRepository;
 import com.example.demo.repository.ResenaRepository;
 import com.example.demo.repository.ValoracionRepository;
-
+import java.time.LocalDateTime;
+import org.springframework.beans.factory.annotation.Autowired;
+import com.example.demo.entity.InsigniaUsuario;
+import com.example.demo.entity.TipoInsignia;
+import com.example.demo.repository.InsigniaUsuarioRepository;
 @Service
 public class ExportacionService {
 
@@ -37,6 +41,9 @@ public class ExportacionService {
 	private final ValoracionRepository valoracionRepository;
 	private final ResenaRepository resenaRepository;
 	private final ObraRepository obraRepository;
+
+	@Autowired
+	private InsigniaUsuarioRepository insigniaRepository;
 
 	// Tabla genérica: de ella salen tanto el CSV como el JSON.
 	private record Tabla(List<String> columnas, List<List<String>> filas) {
@@ -139,6 +146,28 @@ public class ExportacionService {
 				new Tabla(List.of("obraId", "titulo", "tipo", "puntuacion", "texto"), filas), json);
 	}
 
+	
+	
+	// ---------- Insignias (todas, indicando cuáles ha conseguido) ----------
+	@Transactional(readOnly = true)
+	public ArchivoExportado exportarInsignias(String email, String formato) {
+		boolean json = esJson(formato);
+		Usuario usuario = perfilService.obtenerUsuarioPorEmail(email);
+		Map<TipoInsignia, LocalDateTime> fechas = new LinkedHashMap<>();
+		for (InsigniaUsuario i : insigniaRepository.findByUsuarioId(usuario.getId())) {
+			fechas.put(i.getInsignia(), i.getFecha());
+		}
+		List<List<String>> filas = new ArrayList<>();
+		for (TipoInsignia t : TipoInsignia.values()) {
+			LocalDateTime fecha = fechas.get(t);
+			filas.add(List.of(t.name(), t.getNombre(), t.getDescripcion(), fecha != null ? "Sí" : "No",
+					fecha == null ? "" : fecha.toString()));
+		}
+		return construir("shelfie-insignias",
+				new Tabla(List.of("codigo", "nombre", "descripcion", "conseguida", "fecha"), filas), json);
+	}
+	
+	
 	// ---------- auxiliares ----------
 
 	// true = json, false = csv. Cualquier otra cosa es un error (400).

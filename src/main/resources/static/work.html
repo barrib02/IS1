@@ -1036,8 +1036,7 @@ async function cargarFichaRawg() {
                     idExterno: obra.idExterno
                 });
 
-                window.location.replace("/work.html?" + parametros.toString());
-                return;
+				window.location.replace("/work.html?" + parametros.toString() + window.location.hash);                return;
             }
 
 
@@ -1866,11 +1865,31 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
             if (!r.ok) {
                 return;
             }
-
+			//Quizas hay error en el orden de pintarResenas
             todasLasResenas = r.datos;
+			irAResenaDelEnlace();
 
             pintarResenas();
+			
         }
+		
+		let resenaEnlaceMostrada = false;
+
+		// Si la URL termina en #resena-ID, desplaza la página hasta esa reseña y la resalta.
+		function irAResenaDelEnlace() {
+		if (resenaEnlaceMostrada) { return; }
+		const m = window.location.hash.match(/^#resena-(\d+)$/);
+		if (!m) { return; }
+		const id = Number(m[1]);
+		const pos = todasLasResenas.findIndex(r => r.resenaId === id);
+		if (pos === -1) { return; }
+		if (pos >= visibles) { visibles = pos + 1; pintarResenas(); }
+		const el = document.getElementById("resena-" + id);
+		if (!el) { return; }
+		resenaEnlaceMostrada = true;
+		el.scrollIntoView({ behavior: "smooth", block: "center" });
+		el.style.outline = "3px solid var(--ambar)";
+		}
 		
 		function tarjetaRecomendada(o) {
 		const generos = (o.generosCompartidos || []).map(g =>
@@ -1973,6 +1992,8 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
                         + r.resenaId
                         + "'></div>";
 
+						div.id = "resena-" + r.resenaId;
+						
                     contenedor.appendChild(div);
                 });
         }

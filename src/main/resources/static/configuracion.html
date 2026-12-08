@@ -103,6 +103,23 @@
 
 			<p id="textoPrivacidad" class="vacio"></p>
 		</section>
+		
+		<section class="tarjeta" id="notificaciones">
+		<h2>Notificaciones</h2>
+		<p class="vacio">Elige qué avisos quieres recibir. Los cambios se guardan automáticamente.</p>
+		<div class="grupo">
+		<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-notif="comentarios" style="width:auto" disabled> Comentarios en mis reseñas</label>
+		<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-notif="likes" style="width:auto" disabled> Me gusta en mis reseñas</label>
+		<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-notif="seguidores" style="width:auto" disabled> Nuevos seguidores</label>
+		<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-notif="solicitudes" style="width:auto" disabled> Solicitudes de amistad (recibidas y aceptadas)</label>
+		<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-notif="insignias" style="width:auto" disabled> Insignias desbloqueadas</label>
+		<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-notif="moderacion" style="width:auto" disabled> Moderación (obras validadas o rechazadas, contenido eliminado)</label>
+		</div>
+		<div class="grupo">
+		<label style="display:flex;align-items:center;gap:8px;font-weight:normal"><input type="checkbox" data-notif="avisosNavegador" style="width:auto" disabled> Avisos en el navegador (ventana emergente al llegar una notificación)</label>
+		</div>
+		<p id="msgNotif" class="msg" role="status" aria-live="polite"></p>
+		</section>
 
 		<section class="tarjeta">
 			<h2>Banner</h2>
@@ -385,6 +402,72 @@ $("guardarPais").addEventListener("click", async function () {
         $("pais").disabled = false;
     }
 });
+
+
+// ---------- Notificaciones (H5.1) ----------
+let prefsNotifGuardadas = null;
+
+function casillasNotif() {
+return Array.from(document.querySelectorAll("[data-notif]"));
+}
+
+function mensajeNotif(texto, correcto) {
+$("msgNotif").textContent = texto;
+$("msgNotif").className = "msg " + (correcto ? "ok" : "error");
+}
+
+function pintarPrefsNotif(prefs) {
+casillasNotif().forEach(c => { c.checked = !!prefs[c.dataset.notif]; });
+const nav = document.querySelector('[data-notif="avisosNavegador"]');
+if (nav) {
+if (!("Notification" in window)) {
+nav.checked = false;
+nav.disabled = true;
+} else if (Notification.permission !== "granted") {
+nav.checked = false;
+}
+}
+}
+
+async function cargarNotif() {
+const r = await Shelfie.apiSesion("/api/preferencias-notificaciones");
+if (!r.ok || !r.datos) {
+mensajeNotif("No se han podido cargar las preferencias de notificaciones.", false);
+return;
+}
+prefsNotifGuardadas = r.datos;
+casillasNotif().forEach(c => { c.disabled = false; });
+pintarPrefsNotif(r.datos);
+}
+
+async function guardarNotif(cambiada) {
+let aviso = null;
+// Al activar los avisos del navegador pedimos permiso al usuario y guardamos su respuesta.
+if (cambiada.dataset.notif === "avisosNavegador" && cambiada.checked) {
+let permiso = ("Notification" in window) ? Notification.permission : "denied";
+if (permiso === "default") {
+permiso = await Notification.requestPermission();
+}
+if (permiso !== "granted") {
+cambiada.checked = false;
+aviso = "El navegador no permite los avisos. Actívalos en los ajustes del sitio para usarlos.";
+}
+}
+const cuerpo = {};
+casillasNotif().forEach(c => { cuerpo[c.dataset.notif] = c.checked; });
+const r = await Shelfie.apiSesion("/api/preferencias-notificaciones",
+{ method: "PUT", headers: JSON_HEADERS, body: JSON.stringify(cuerpo) });
+if (r.ok) {
+prefsNotifGuardadas = r.datos;
+mensajeNotif(aviso || "Preferencias guardadas.", !aviso);
+} else {
+if (prefsNotifGuardadas) { pintarPrefsNotif(prefsNotifGuardadas); }
+mensajeNotif("No se han podido guardar las preferencias.", false);
+}
+}
+
+casillasNotif().forEach(c => c.addEventListener("change", () => guardarNotif(c)));
+cargarNotif();
 
 cargarPaises();
 

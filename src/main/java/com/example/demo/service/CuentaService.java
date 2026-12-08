@@ -9,7 +9,7 @@ import org.springframework.transaction.annotation.Transactional;
 import com.example.demo.entity.Lista;
 import com.example.demo.entity.Usuario;
 import com.example.demo.repository.*;
-
+import org.springframework.beans.factory.annotation.Autowired;
 @Service
 public class CuentaService {
 
@@ -25,6 +25,12 @@ public class CuentaService {
 	private final EstadoUsuarioObraRepository estadoRepository;
 	private final NotificacionRepository notificacionRepository;
 	private final ObraRepository obraRepository;
+
+	@Autowired
+	private InsigniaUsuarioRepository insigniaRepository;
+
+	@Autowired
+	private PreferenciasNotificacionRepository preferenciasRepository;
 
 	public CuentaService(PerfilService perfilService, UsuarioRepository usuarioRepository,
 			BCryptPasswordEncoder encoder, FavoritoRepository favoritoRepository, ListaRepository listaRepository,
@@ -70,6 +76,8 @@ public class CuentaService {
 		actividadRepository.deleteByUsuarioId(id);
 		estadoRepository.deleteByUsuarioId(id);
 		notificacionRepository.deleteByUsuarioId(id);
+		insigniaRepository.deleteByUsuarioId(id);
+		preferenciasRepository.deleteByUsuarioId(id);
 		obraRepository.desvincularAutor(id);
 
 		usuarioRepository.delete(usuario);

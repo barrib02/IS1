@@ -2,6 +2,7 @@ package com.example.demo.service;
 
 import java.util.List;
 
+
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -16,7 +17,7 @@ import com.example.demo.repository.ComentarioResenaRepository;
 import com.example.demo.repository.NotificacionSeguimientoRepository;
 import com.example.demo.repository.ResenaRepository;
 import com.example.demo.repository.UsuarioRepository;
-
+import org.springframework.beans.factory.annotation.Autowired;
 // H7.3 - Comentar las reseñas de otros usuarios.
 @Service
 public class ComentarioService {
@@ -29,6 +30,9 @@ public class ComentarioService {
 	private final UsuarioRepository usuarios;
 	// Solo se usa para guardar la notificación (es un JpaRepository<Notificacion, Long>).
 	private final NotificacionSeguimientoRepository notificaciones;
+
+	@Autowired
+	private PreferenciasNotificacionService preferencias;
 
 	public ComentarioService(ComentarioResenaRepository comentarios, ResenaRepository resenas,
 			UsuarioRepository usuarios, NotificacionSeguimientoRepository notificaciones) {
@@ -105,7 +109,10 @@ public class ComentarioService {
 		Notificacion aviso = new Notificacion(destinatario, resena.getObraId(), TIPO_AVISO,
 				comentarista.getNombre() + " ha comentado tu reseña");
 		aviso.setEmisorId(comentarista.getId());
-		notificaciones.save(aviso);
+		aviso.setResenaId(resena.getId());
+		if (preferencias.permite(destinatario, TIPO_AVISO)) {
+			notificaciones.save(aviso);
+		}
 	}
 
 	@Transactional
