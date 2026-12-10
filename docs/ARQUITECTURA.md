@@ -88,3 +88,9 @@ La protección CSRF de Spring Security está **desactivada** (`csrf.disable()`).
 - Las claves y contraseñas se leen de variables de entorno (ver el [README](../README.md)).
 - `ddl-auto=update`: Hibernate crea o amplía las tablas de la base de datos de Neon al arrancar. Lo mantenemos porque la base de datos es compartida y el esquema cambia entre sprints. En un despliegue real se usaría `validate` con scripts de migración.
 - Para depurar, el archivo `application-dev.properties` activa los mensajes detallados de seguridad y muestra las consultas SQL en la consola. Se usa arrancando con `-Dspring-boot.run.profiles=dev` (ver el README).
+
+## 6. Mejoras futuras
+
+- **Dividir los servicios más grandes.** `BusquedaUnificadaService` (559 líneas), `ObraService` (499), `EstanteService` (473), `CreadoresExternosService` (439) y `RecomendacionService` (396) concentran varias responsabilidades. La división más clara sería separar `ObraService` en consulta, envío y edición, y moderación. No la hemos hecho para no tocar código que funciona y está probado a pocos días de la entrega.
+- Activar CSRF y sustituir `ddl-auto=update` por migraciones (ver los apartados 4 y 5).
+- Añadir pruebas de integración con una base de datos de pruebas.
