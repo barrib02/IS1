@@ -264,9 +264,14 @@ class SocialServiceTest {
 		assertSame(yo, captor.getValue().getSeguidor());
 		assertSame(juan, captor.getValue().getSeguido());
 
-		// En una cuenta pública no hay solicitud ni notificación.
+		// En una cuenta pública no hay solicitud, pero sí un aviso de "nuevo seguidor".
 		verify(solicitudes, never()).save(any());
-		verify(notificaciones, never()).save(any());
+
+		ArgumentCaptor<Notificacion> aviso = ArgumentCaptor.forClass(Notificacion.class);
+		verify(notificaciones).save(aviso.capture());
+		assertEquals("NUEVO_SEGUIDOR", aviso.getValue().getTipo());
+		assertEquals(juan.getId(), aviso.getValue().getUsuarioId());
+		assertEquals(yo.getId(), aviso.getValue().getEmisorId());
 	}
 
 	@Test
