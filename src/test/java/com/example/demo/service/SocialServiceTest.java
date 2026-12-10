@@ -47,6 +47,7 @@ class SocialServiceTest {
 		notificaciones = mock(NotificacionSeguimientoRepository.class);
 
 		service = new SocialService(usuarios, seguimientos, solicitudes, notificaciones);
+		org.springframework.test.util.ReflectionTestUtils.setField(service, "preferencias", preferenciasQueSiempreAvisan());
 
 		yo = crearUsuario(1L, "Alba", "alba@test.com", PrivacidadPerfil.PUBLICO);
 		when(usuarios.findByEmail("alba@test.com")).thenReturn(Optional.of(yo));
@@ -507,5 +508,15 @@ class SocialServiceTest {
 		assertDoesNotThrow(() -> service.rechazar("alba@test.com", 2L));
 
 		verify(solicitudes, never()).delete(any());
+	}
+
+	// El servicio recibe las preferencias por @Autowired en un campo; en estas pruebas
+	// sin Spring lo asignamos a mano con unas preferencias que siempre permiten el aviso.
+	private static com.example.demo.service.PreferenciasNotificacionService preferenciasQueSiempreAvisan() {
+		com.example.demo.service.PreferenciasNotificacionService p = org.mockito.Mockito
+				.mock(com.example.demo.service.PreferenciasNotificacionService.class);
+		org.mockito.Mockito.when(p.permite(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+				.thenReturn(true);
+		return p;
 	}
 }

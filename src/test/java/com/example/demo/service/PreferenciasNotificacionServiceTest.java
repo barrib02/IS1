@@ -43,7 +43,8 @@ class PreferenciasNotificacionServiceTest {
 
 	@Test
 	void sinConfiguracionTodoEstaActivadoSalvoLosAvisosDelNavegador() {
-		when(perfilService.obtenerUsuarioPorEmail("a@a.com")).thenReturn(usuario(1L));
+		Usuario elUsuario = usuario(1L);
+		when(perfilService.obtenerUsuarioPorEmail("a@a.com")).thenReturn(elUsuario);
 		when(repository.findByUsuarioId(1L)).thenReturn(Optional.empty());
 
 		PreferenciasNotificacionDTO dto = service.obtener("a@a.com");
@@ -82,7 +83,8 @@ class PreferenciasNotificacionServiceTest {
 
 	@Test
 	void actualizarGuardaLasPreferenciasYLasDevuelve() {
-		when(perfilService.obtenerUsuarioPorEmail("a@a.com")).thenReturn(usuario(1L));
+		Usuario elUsuario = usuario(1L);
+		when(perfilService.obtenerUsuarioPorEmail("a@a.com")).thenReturn(elUsuario);
 		when(repository.findByUsuarioId(1L)).thenReturn(Optional.empty());
 		when(repository.save(any(PreferenciasNotificacion.class))).thenAnswer(inv -> inv.getArgument(0));
 

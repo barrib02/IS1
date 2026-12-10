@@ -42,6 +42,7 @@ class ComentarioServiceTest {
                         resenas,
                         usuarios,
                         notificaciones);
+		org.springframework.test.util.ReflectionTestUtils.setField(servicio, "preferencias", preferenciasQueSiempreAvisan());
 
         Usuario usuario = mock(Usuario.class);
 
@@ -77,6 +78,7 @@ class ComentarioServiceTest {
                         resenas,
                         usuarios,
                         notificaciones);
+		org.springframework.test.util.ReflectionTestUtils.setField(servicio, "preferencias", preferenciasQueSiempreAvisan());
 
         Usuario usuario = mock(Usuario.class);
 
@@ -129,6 +131,7 @@ class ComentarioServiceTest {
                         resenas,
                         usuarios,
                         notificaciones);
+		org.springframework.test.util.ReflectionTestUtils.setField(servicio, "preferencias", preferenciasQueSiempreAvisan());
 
         Usuario usuario = mock(Usuario.class);
 
@@ -175,6 +178,7 @@ class ComentarioServiceTest {
                         resenas,
                         usuarios,
                         notificaciones);
+		org.springframework.test.util.ReflectionTestUtils.setField(servicio, "preferencias", preferenciasQueSiempreAvisan());
 
         Usuario usuario = mock(Usuario.class);
 
@@ -199,4 +203,14 @@ class ComentarioServiceTest {
         verify(comentarios)
                 .delete(comentario);
     }
+
+	// El servicio recibe las preferencias por @Autowired en un campo; en estas pruebas
+	// sin Spring lo asignamos a mano con unas preferencias que siempre permiten el aviso.
+	private static com.example.demo.service.PreferenciasNotificacionService preferenciasQueSiempreAvisan() {
+		com.example.demo.service.PreferenciasNotificacionService p = org.mockito.Mockito
+				.mock(com.example.demo.service.PreferenciasNotificacionService.class);
+		org.mockito.Mockito.when(p.permite(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyString()))
+				.thenReturn(true);
+		return p;
+	}
 }
