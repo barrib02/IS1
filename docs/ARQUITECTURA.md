@@ -5,16 +5,21 @@
 Shelfie es una aplicación web monolítica hecha con Spring Boot 4 y Java 17. El navegador carga páginas HTML estáticas (en `src/main/resources/static`) que llaman por JavaScript a una API REST. La API consulta una base de datos PostgreSQL alojada en Neon y a tres APIs externas.
 
 ```mermaid
-flowchart LR
-    N[Navegador<br/>HTML + CSS + JS] -->|API REST| C[Controller]
-    C --> S[Service]
-    S --> R[Repository]
-    R --> DB[(PostgreSQL en Neon)]
-    S --> TMDB[TMDB<br/>películas y series]
-    S --> GB[Google Books<br/>libros]
-    S --> RAWG[RAWG<br/>videojuegos]
-    S --> CL[Cloudinary<br/>imágenes]
-    S --> M[Gmail SMTP<br/>correos]
+flowchart TB
+    N["Navegador (HTML, CSS y JS)"]
+    C["Controller"]
+    S["Service"]
+    R["Repository"]
+    DB[("PostgreSQL en Neon")]
+    N -->|"API REST"| C
+    C --> S
+    S --> R
+    R --> DB
+    S --> E1["TMDB"]
+    S --> E2["Google Books"]
+    S --> E3["RAWG"]
+    S --> E4["Cloudinary"]
+    S --> E5["Gmail SMTP"]
 ```
 
 ## 2. Capas
@@ -34,19 +39,32 @@ Todo el código está en el paquete `com.example.demo`.
 
 Las entidades se relacionan casi siempre por identificador (`usuarioId`, `obraId`…) y no con relaciones JPA. Los datos personales de cada usuario sobre una obra (estado, valoración, progreso) se guardan en tablas propias que unen a un usuario con una obra. Es la decisión que tomamos en el Sprint 1 tras ver que el estado de una obra no podía ser único para todos los usuarios (riesgo R5).
 
+**Datos personales de cada usuario sobre una obra.** Estado y valoración guardan una fila por cada pareja usuario-obra, y la reseña cuelga de la valoración:
+
+```mermaid
+flowchart LR
+    U["USUARIOS"]
+    O["OBRAS"]
+    EST["ESTADO_USUARIO_OBRA<br/>(estado de cada usuario<br/>en cada obra)"]
+    V["VALORACIONES<br/>(puntuación de cada usuario<br/>a cada obra)"]
+    R["RESENAS"]
+    U --> EST
+    O --> EST
+    U --> V
+    O --> V
+    V --> R
+```
+
+**Listas y funcionalidades sociales.** Un usuario puede tener muchas listas, seguimientos, notificaciones y reportes:
+
 ```mermaid
 erDiagram
-    USUARIOS ||--o{ ESTADO_USUARIO_OBRA : "estado propio"
-    OBRAS ||--o{ ESTADO_USUARIO_OBRA : "tiene"
-    USUARIOS ||--o{ VALORACIONES : "escribe"
-    OBRAS ||--o{ VALORACIONES : "recibe"
-    VALORACIONES ||--o| RESENAS : "puede tener"
     USUARIOS ||--o{ LISTAS : "crea"
     LISTAS ||--o{ LISTA_OBRAS : "contiene"
     OBRAS ||--o{ LISTA_OBRAS : "aparece en"
     USUARIOS ||--o{ SEGUIMIENTOS : "sigue"
     USUARIOS ||--o{ NOTIFICACIONES : "recibe"
-    USUARIOS ||--o{ REPORTES : "envía"
+    USUARIOS ||--o{ REPORTES : "envia"
 ```
 
 Otras entidades: `Creador`, `GeneroObra`, `Favorito`, `ComentarioResena`, `LikeValoracion`, `Actividad`, `InsigniaUsuario`, `PreferenciasNotificacion`, `SolicitudSeguimiento`, `SancionUsuario`.
@@ -69,4 +87,4 @@ La protección CSRF de Spring Security está **desactivada** (`csrf.disable()`).
 
 - Las claves y contraseñas se leen de variables de entorno (ver el [README](../README.md)).
 - `ddl-auto=update`: Hibernate crea o amplía las tablas de la base de datos de Neon al arrancar. Lo mantenemos porque la base de datos es compartida y el esquema cambia entre sprints. En un despliegue real se usaría `validate` con scripts de migración.
-- El perfil `dev` (`application-dev.properties`) añade los registros detallados y las consultas SQL en consola.
+- Para depurar, el archivo `application-dev.properties` activa los mensajes detallados de seguridad y muestra las consultas SQL en la consola. Se usa arrancando con `-Dspring-boot.run.profiles=dev` (ver el README).

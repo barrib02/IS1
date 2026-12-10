@@ -91,39 +91,44 @@ El contenido se obtiene de tres APIs:
 
 ## Cómo ejecutarlo
 
-Requisitos: **JDK 17** y acceso a internet. No hace falta instalar Maven (se usa el `mvnw` incluido) ni PostgreSQL, porque la aplicación se conecta a la base de datos de Neon.
+Requisitos: **JDK 17** y acceso a internet. No hace falta instalar Maven (se usa el `mvnw` incluido) ni PostgreSQL en el ordenador: la aplicación se conecta directamente a la base de datos que el equipo tiene alojada en Neon (en internet), por lo que sí hace falta conexión a internet.
 
 1. Clonar el repositorio.
-2. Definir las **variables de entorno** de la tabla siguiente. Hay un ejemplo en [`.env.example`](.env.example). Los valores reales se los pasa el equipo por un canal privado: **nunca se suben al repositorio**.
+2. Definir las **variables de entorno** de la tabla siguiente. Hay un ejemplo en [`.env.example`](.env.example). El equipo comparte los mismos valores para todos (misma base de datos, mismas claves de las APIs y misma nube de imágenes), así que nadie tiene que crear cuentas ni claves. Los valores se pasan por un canal privado: **nunca se suben al repositorio**.
 3. Arrancar la aplicación desde Eclipse (ejecutar la clase `GoodreadsPlus1Application` como *Spring Boot App*, con las variables definidas en la configuración de ejecución) o desde la terminal:
 
 ```bash
 ./mvnw spring-boot:run        # en Windows: mvnw.cmd spring-boot:run
 ```
 
-4. Abrir http://localhost:8080 (puerto por defecto de Spring Boot).
+4. Abrir http://localhost:8080. La página principal es el buscador (`/search.html`): la ruta `/` redirige a ella.
 
 La aplicación se ejecuta en local, no está desplegada en Internet.
 
 ### Variables de entorno
 
-| Variable | Para qué sirve | Dónde se obtiene |
-|---|---|---|
-| `DB_PASSWORD` | Contraseña de la base de datos de Neon | La proporciona el equipo |
-| `MAIL_USER` | Cuenta de Gmail que envía los correos | La proporciona el equipo |
-| `MAIL_PASSWORD` | Contraseña de aplicación de esa cuenta de Gmail | La proporciona el equipo |
-| `TMDB_API_KEY` | Clave de TMDB | Se crea gratis en themoviedb.org |
-| `RAWG_API_KEY` | Clave de RAWG | Se crea gratis en rawg.io/apidocs |
-| `CLOUDINARY_CLOUD_NAME` | Nombre de la cuenta de Cloudinary | Se crea gratis en cloudinary.com |
-| `CLOUDINARY_API_KEY` | Clave de Cloudinary | Panel de Cloudinary |
-| `CLOUDINARY_API_SECRET` | Secreto de Cloudinary | Panel de Cloudinary |
+| Variable | Para qué sirve |
+|---|---|
+| `DB_PASSWORD` | Contraseña de la base de datos de Neon |
+| `MAIL_USER` | Cuenta de Gmail que envía los correos de verificación |
+| `MAIL_PASSWORD` | Contraseña de aplicación de esa cuenta de Gmail |
+| `TMDB_API_KEY` | Clave de la API de películas y series (TMDB) |
+| `RAWG_API_KEY` | Clave de la API de videojuegos (RAWG) |
+| `CLOUDINARY_CLOUD_NAME` | Nombre de la cuenta de Cloudinary, la nube de imágenes compartida |
+| `CLOUDINARY_API_KEY` | Clave de Cloudinary |
+| `CLOUDINARY_API_SECRET` | Secreto de Cloudinary |
 
 Google Books se usa sin clave.
 
-### Perfiles de configuración
+### Registro de consultas SQL (opcional)
 
-- **Por defecto** (entrega): registros mínimos en consola y sin mostrar las consultas SQL.
-- **`dev`** (desarrollo): activa los registros detallados de seguridad y muestra las consultas SQL. Se activa con `./mvnw spring-boot:run -Dspring-boot.run.profiles=dev`, o con la variable `SPRING_PROFILES_ACTIVE=dev`.
+Por defecto la aplicación escribe poco en la consola. Si queréis ver en la consola las consultas SQL que se lanzan a la base de datos y los mensajes detallados de seguridad (útil para encontrar errores), arrancad la aplicación así:
+
+```bash
+./mvnw spring-boot:run -Dspring-boot.run.profiles=dev
+```
+
+En Eclipse, añadid `SPRING_PROFILES_ACTIVE=dev` a las variables de entorno de la configuración de ejecución. Si no se hace nada, la aplicación funciona igual, solo que sin ese detalle.
 
 ## Pruebas
 
