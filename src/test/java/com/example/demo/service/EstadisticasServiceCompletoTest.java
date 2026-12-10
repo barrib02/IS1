@@ -118,7 +118,7 @@ class EstadisticasServiceCompletoTest {
 	void calendarioDevuelveLasObrasDelMes() {
 		LocalDateTime f = LocalDateTime.of(2026, 3, 15, 10, 0);
 		when(repo.completadasEntre(eq(1L), eq(EstadoObra.COMPLETADA), any(), any()))
-				.thenReturn(List.of(fila(f, obra(1L, "Dune", TipoObra.LIBRO))));
+				.thenReturn(List.<Object[]>of(fila(f, obra(1L, "Dune", TipoObra.LIBRO))));
 
 		List<CompletadaResponse> r = servicio.calendario("a@a.com", 2026, 3);
 
