@@ -1,5 +1,7 @@
 # Shelfie
 
+*GoodreadsPlus-1 es el nombre interno del proyecto Maven; el nombre del producto es Shelfie.*
+
 Proyecto de **Ingeniería del Software I** (Doble Grado en Ingeniería Informática y Matemáticas).
 Profesor: Gonzalo Méndez.
 
@@ -11,7 +13,7 @@ Profesor: Gonzalo Méndez.
 - Álvaro Mota
 - Iyán Díaz
 
-Trabajamos con la metodología **Scrum**. No hay roles asignados.
+Trabajamos con la metodología **Scrum**. Product Owner: [pendiente: nombre del miembro designado]. El profesor actúa como cliente. La documentación de gestión (backlog, riesgos, sprints) está en la Wiki del repositorio.
 
 ## ¿Qué es?
 
