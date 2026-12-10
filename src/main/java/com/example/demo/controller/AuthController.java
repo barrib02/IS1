@@ -75,7 +75,6 @@ public class AuthController {
                     HttpStatus.INTERNAL_SERVER_ERROR
             ).body(
             		"No se ha podido enviar el correo de verificación. La cuenta no ha sido creada."
-                    + "enviar el correo de verificación."
             );
         }
     }

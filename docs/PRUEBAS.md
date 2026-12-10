@@ -2,7 +2,7 @@
 
 ## 1. Qué hay
 
-- **55 clases de prueba** en `src/test/java/com/example/demo` y **547 casos** (`@Test`).
+- **66 clases de prueba** en `src/test/java/com/example/demo` y **677 casos** (`@Test`). Las últimas 11 clases (servicios de listas, favoritos, cuentas y reportes; controladores de auth, listas, favoritos, cuenta y reportes; validación de DTOs) se escribieron sin poder compilar en el entorno de desarrollo y deben verificarse con `mvnw test`.
 - Organización: la misma estructura de paquetes que el código, para que cada clase de prueba esté junto a la que prueba (como pide el tema de teoría).
 
 | Paquete | Qué prueba |
@@ -30,3 +30,4 @@
 - Las pruebas de integración son pocas: la comunicación real entre el frontend, la API y la base de datos se comprueba sobre todo a mano (riesgos R2 y R6 de [Gestión de riesgos](https://github.com/barrib02/IS1/wiki/Gesti%C3%B3n-de-riesgos)).
 - No hay pruebas automáticas del frontend.
 - No se mide la cobertura con ninguna herramienta.
+- Sin prueba propia (cubiertos solo indirectamente o a mano): `CloudinaryService`, `EmailService` y `SimilaresExternasService`/`CreadoresExternosService`/`BuscadorCreadoresService` (llaman a servicios externos), repositorios, entidades y controladores muy finos.
