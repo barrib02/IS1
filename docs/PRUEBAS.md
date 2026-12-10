@@ -29,5 +29,15 @@
 
 - Las pruebas de integración son pocas: la comunicación real entre el frontend, la API y la base de datos se comprueba sobre todo a mano (riesgos R2 y R6 de [Gestión de riesgos](https://github.com/barrib02/IS1/wiki/Gesti%C3%B3n-de-riesgos)).
 - No hay pruebas automáticas del frontend.
-- La cobertura se mide con JaCoCo: tras `mvnw test` el informe queda en `target/site/jacoco/index.html`. Cobertura actual: _pendiente de anotar tras la primera ejecución_.
+- La cobertura se mide con JaCoCo: tras `mvnw clean test` el informe queda en `target/site/jacoco/index.html`. Medición del 11/12/2026 con las 677 pruebas: **68 % de instrucciones, 72 % de líneas, 69 % de métodos y 56 % de ramas**.
+
+| Paquete | Instrucciones | Ramas |
+|---|---|---|
+| `config` | 98 % | 66 % |
+| `entity` | 84 % | 50 % |
+| `dto` | 71 % | 100 % |
+| `service` | 66 % | 55 % |
+| `controller` | 65 % | 70 % |
+
+  La parte menos cubierta es la de los servicios y controladores que llaman a APIs externas (ver la decisión del equipo más abajo) y los métodos auxiliares de entidades y DTO (getters y setters).
 - **Decisión del equipo:** `CloudinaryService`, `EmailService`, `SimilaresExternasService`, `CreadoresExternosService` y `BuscadorCreadoresService` no tienen prueba automática propia. Dependen de servicios externos (Cloudinary, Gmail, TMDB, Google Books, RAWG): probarlos contra el servicio real haría las pruebas poco repetibles y con efectos reales (correos, imágenes en la nube compartida), y probarlos con servidores simulados solo comprobaría el propio simulador. Se verifican a mano con las claves del equipo. Los repositorios, las entidades y algunos controladores muy finos tampoco tienen prueba propia: no contienen lógica, y su comportamiento queda cubierto por las pruebas de los servicios.
