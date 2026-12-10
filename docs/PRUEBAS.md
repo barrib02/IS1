@@ -2,7 +2,7 @@
 
 ## 1. Qué hay
 
-- **66 clases de prueba** en `src/test/java/com/example/demo` y **677 casos** (`@Test`). Las últimas 11 clases (servicios de listas, favoritos, cuentas y reportes; controladores de auth, listas, favoritos, cuenta y reportes; validación de DTOs) se escribieron sin poder compilar en el entorno de desarrollo y deben verificarse con `mvnw test`.
+- **66 clases de prueba** en `src/test/java/com/example/demo` y **677 casos** (`@Test`). 
 - Organización: la misma estructura de paquetes que el código, para que cada clase de prueba esté junto a la que prueba (como pide el tema de teoría).
 
 | Paquete | Qué prueba |
