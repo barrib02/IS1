@@ -1,0 +1,72 @@
+# Arquitectura y modelo de datos
+
+## 1. Visión general
+
+Shelfie es una aplicación web monolítica hecha con Spring Boot 4 y Java 17. El navegador carga páginas HTML estáticas (en `src/main/resources/static`) que llaman por JavaScript a una API REST. La API consulta una base de datos PostgreSQL alojada en Neon y a tres APIs externas.
+
+```mermaid
+flowchart LR
+    N[Navegador<br/>HTML + CSS + JS] -->|API REST| C[Controller]
+    C --> S[Service]
+    S --> R[Repository]
+    R --> DB[(PostgreSQL en Neon)]
+    S --> TMDB[TMDB<br/>películas y series]
+    S --> GB[Google Books<br/>libros]
+    S --> RAWG[RAWG<br/>videojuegos]
+    S --> CL[Cloudinary<br/>imágenes]
+    S --> M[Gmail SMTP<br/>correos]
+```
+
+## 2. Capas
+
+Todo el código está en el paquete `com.example.demo`.
+
+| Paquete | Responsabilidad |
+|---|---|
+| `controller` | Recibe las peticiones REST, comprueba el usuario autenticado y llama a un servicio. No tiene lógica de negocio. |
+| `service` | Lógica de negocio: búsqueda unificada, recomendaciones, estados, progreso, estadísticas, moderación, notificaciones, insignias, etc. |
+| `repository` | Acceso a la base de datos con Spring Data JPA. |
+| `entity` | Clases que se guardan en la base de datos. |
+| `dto` | Objetos que se envían y reciben por la API, para no exponer las entidades directamente. |
+| `config` | Seguridad (`SecurityConfig`), Cloudinary, cliente HTTP para las APIs externas y filtro de insignias. |
+
+## 3. Modelo de datos
+
+Las entidades se relacionan casi siempre por identificador (`usuarioId`, `obraId`…) y no con relaciones JPA. Los datos personales de cada usuario sobre una obra (estado, valoración, progreso) se guardan en tablas propias que unen a un usuario con una obra. Es la decisión que tomamos en el Sprint 1 tras ver que el estado de una obra no podía ser único para todos los usuarios (riesgo R5).
+
+```mermaid
+erDiagram
+    USUARIOS ||--o{ ESTADO_USUARIO_OBRA : "estado propio"
+    OBRAS ||--o{ ESTADO_USUARIO_OBRA : "tiene"
+    USUARIOS ||--o{ VALORACIONES : "escribe"
+    OBRAS ||--o{ VALORACIONES : "recibe"
+    VALORACIONES ||--o| RESENAS : "puede tener"
+    USUARIOS ||--o{ LISTAS : "crea"
+    LISTAS ||--o{ LISTA_OBRAS : "contiene"
+    OBRAS ||--o{ LISTA_OBRAS : "aparece en"
+    USUARIOS ||--o{ SEGUIMIENTOS : "sigue"
+    USUARIOS ||--o{ NOTIFICACIONES : "recibe"
+    USUARIOS ||--o{ REPORTES : "envía"
+```
+
+Otras entidades: `Creador`, `GeneroObra`, `Favorito`, `ComentarioResena`, `LikeValoracion`, `Actividad`, `InsigniaUsuario`, `PreferenciasNotificacion`, `SolicitudSeguimiento`, `SancionUsuario`.
+
+Los valores fijos (`TipoObra`, `EstadoObra`, `EstadoValidacion`, `RolUsuario`, `PrivacidadPerfil`, `MotivoReporte`, `EstadoReporte`, `TipoInsignia`, `PeriodoEstadistica`) son enumerados guardados como texto.
+
+## 4. Roles y seguridad
+
+- **Roles:** `USUARIO` y `MODERADOR` (`RolUsuario`). Solo el moderador valida obras, revisa reportes y suspende usuarios.
+- **Contraseñas:** se guardan con BCrypt.
+- **Sesión:** cookie de sesión de Spring Security. Las rutas públicas están listadas en `SecurityConfig`; el resto devuelve 401 si no hay sesión.
+- **Verificación de correo:** la cuenta se crea sin verificar y se activa con un enlace que llega por correo.
+- **Privacidad:** el perfil puede ser público, privado o solo para amigos (H5.3), y cada lista es pública o privada (H5.4).
+
+### Decisión sobre CSRF
+
+La protección CSRF de Spring Security está **desactivada** (`csrf.disable()`). Lo hacemos porque el frontend es de páginas estáticas que llaman a la API con `fetch` y no envían el token CSRF. Activarla obligaría a reescribir todas las llamadas. Es aceptable para un proyecto académico que solo se ejecuta en local, y es una limitación conocida: en un despliegue real habría que activarla y enviar el token en cada petición que modifica datos.
+
+## 5. Configuración
+
+- Las claves y contraseñas se leen de variables de entorno (ver el [README](../README.md)).
+- `ddl-auto=update`: Hibernate crea o amplía las tablas de la base de datos de Neon al arrancar. Lo mantenemos porque la base de datos es compartida y el esquema cambia entre sprints. En un despliegue real se usaría `validate` con scripts de migración.
+- El perfil `dev` (`application-dev.properties`) añade los registros detallados y las consultas SQL en consola.

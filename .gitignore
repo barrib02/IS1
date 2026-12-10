@@ -34,3 +34,6 @@ build/
 /.metadata/
 
 Workspace/
+
+### Variables de entorno ###
+.env
