@@ -113,3 +113,5 @@ Hay dos roles: **usuario** y **moderador**.
 |---|---|---|
 | Usuario | `[pendiente]` | `[pendiente]` |
 | Moderador | `[pendiente]` | `[pendiente]` |
+
+
