@@ -13,7 +13,7 @@ Profesor: Gonzalo Méndez.
 - Álvaro Mota
 - Iyán Díaz
 
-Trabajamos con la metodología **Scrum**. Product Owner: [pendiente: nombre del miembro designado]. El profesor actúa como cliente. La documentación de gestión (backlog, riesgos, sprints) está en la Wiki del repositorio.
+Trabajamos con la metodología **Scrum**. Product Owner: Álvaro Mota. El profesor actúa como cliente. La documentación de gestión (backlog, riesgos, sprints) está en la Wiki del repositorio.
 
 ## ¿Qué es?
 
