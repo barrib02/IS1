@@ -57,11 +57,14 @@ La intención es crear una comunidad en la que se pueda recomendar y recibir rec
 │   │       │   ├── css/            # Estilos
 │   │       │   ├── images/         # Imágenes
 │   │       │   └── js/             # Scripts
-│   │       └── application.properties   # Configuración de la aplicación y la base de datos
+│   │       ├── application.properties       # Configuración de la aplicación y la base de datos
+│   │       └── application-dev.properties   # Registros detallados para depurar (opcional)
 │   └── test/
 │       └── java/com/example/demo/
 │           ├── controller/         # Pruebas de controladores
 │           └── service/            # Pruebas de servicios
+├── docs/                           # Arquitectura, pruebas y cómo contribuir
+├── .env.example                    # Plantilla de las variables de entorno
 └── pom.xml                         # Dependencias (Maven)
 ```
 
