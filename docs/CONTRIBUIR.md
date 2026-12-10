@@ -1,9 +1,13 @@
 # Cómo contribuir
 
-## Ramas
+## Cómo trabajamos con Git
 
-- `main` es la rama estable. Cada funcionalidad se desarrolla en su propia rama (riesgo R3) y se fusiona cuando cumple la Definition of Done de la Wiki.
-- Nombre de la rama: `h2.4-obras-similares` (número de la historia y una descripción corta).
+Todo el equipo trabaja directamente sobre `main`, sin ramas por funcionalidad. Para que eso funcione sin perder trabajo (riesgo R3):
+
+- Hacer `git pull` antes de empezar a trabajar y antes de cada `git push`.
+- Subir cambios pequeños y con frecuencia, para que los conflictos sean pequeños.
+- Avisar en el daily o por el canal del equipo cuando se vaya a tocar un archivo compartido (por ejemplo `shelfie.css`, `SecurityConfig` o `application.properties`).
+- Si hay un conflicto, lo resuelven juntas las dos personas implicadas.
 
 ## Mensajes de commit
 
