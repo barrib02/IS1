@@ -7,7 +7,8 @@ import jakarta.persistence.*;
 // Aviso para un usuario (por ejemplo: "tu obra ha sido rechazada").
 // Hibernate creará la tabla "notificaciones" automáticamente al arrancar.
 @Entity
-@Table(name = "notificaciones")
+@Table(name = "notificaciones", indexes = {
+		@Index(name = "idx_notificaciones_usuario", columnList = "usuario_id") })
 public class Notificacion {
 
 	@Id

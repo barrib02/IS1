@@ -2,6 +2,7 @@ package com.example.demo.repository;
 
 import com.example.demo.entity.Resena;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 import java.util.List;
@@ -21,4 +22,8 @@ public interface ResenaRepository extends JpaRepository<Resena, Long> {
     void deleteByUsuarioId(Long usuarioId);
     
     long countByObraId(Long obraId);
+
+    // Nº de reseñas de cada obra, en una sola consulta: [obraId, total].
+    @Query("SELECT r.obraId, COUNT(r) FROM Resena r GROUP BY r.obraId")
+    List<Object[]> contarPorObra();
 }

@@ -30,4 +30,8 @@ public interface ValoracionRepository extends JpaRepository<Valoracion, Long> {
 	List<Valoracion> findByObraId(Long obraId);
 	
 	long countByObraId(Long obraId);
+
+	// Nº de valoraciones de cada obra, en una sola consulta: [obraId, total].
+	@Query("SELECT v.obraId, COUNT(v) FROM Valoracion v GROUP BY v.obraId")
+	List<Object[]> contarPorObra();
 }

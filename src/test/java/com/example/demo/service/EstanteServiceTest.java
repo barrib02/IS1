@@ -548,51 +548,86 @@ class EstanteServiceTest {
 		obra.setTitulo("Obra");
 		obra.setTipo(TipoObra.LIBRO);
 
-		when(obraRepository.findAll()).thenReturn(List.of(obra));
+		when(obraRepository.findByTipo(TipoObra.LIBRO)).thenReturn(List.of(obra));
 
-		when(valoracionRepository.countByObraId(1L)).thenReturn(1L);
-
-		when(resenaRepository.countByObraId(1L)).thenReturn(0L);
-
-		when(resenaRepository.findByObraId(1L)).thenReturn(List.of());
+		when(valoracionRepository.contarPorObra()).thenReturn(List.<Object[]>of(new Object[] { 1L, 1L }));
 
 		List<EstanteResponse> estantes = estanteService.obtenerEstantes(TipoObra.LIBRO);
 
 		assertTrue(estantes.stream().anyMatch(e -> e.getTitulo().contains("Tendencias")));
 	}
 
+	private Obra libro(Long id, String titulo) {
+		Obra obra = new Obra();
+		obra.setId(id);
+		obra.setTitulo(titulo);
+		obra.setTipo(TipoObra.LIBRO);
+		return obra;
+	}
+
+	private List<SearchResultDTO> tendenciasDe(TipoObra tipo) {
+		return estanteService.obtenerEstantes(tipo).stream().filter(e -> e.getTitulo().contains("Tendencias"))
+				.findFirst().orElseThrow().getObras();
+	}
+
 	@Test
 	void tendenciasDesempatanPorResenasYComentarios() {
 
-		Obra obraA = new Obra();
-		obraA.setId(1L);
-		obraA.setTitulo("A");
-		obraA.setTipo(TipoObra.LIBRO);
+		when(obraRepository.findByTipo(TipoObra.LIBRO)).thenReturn(List.of(libro(1L, "A"), libro(2L, "B")));
 
-		Obra obraB = new Obra();
-		obraB.setId(2L);
-		obraB.setTitulo("B");
-		obraB.setTipo(TipoObra.LIBRO);
+		// Misma cantidad de valoraciones: gana la que tiene más reseñas.
+		when(valoracionRepository.contarPorObra()).thenReturn(List.of(new Object[] { 1L, 10L }, new Object[] { 2L, 10L }));
+		when(resenaRepository.contarPorObra()).thenReturn(List.of(new Object[] { 1L, 5L }, new Object[] { 2L, 2L }));
 
-		when(obraRepository.findAll()).thenReturn(List.of(obraA, obraB));
+		assertEquals("A", tendenciasDe(TipoObra.LIBRO).get(0).getTitulo());
+	}
 
-		when(valoracionRepository.countByObraId(1L)).thenReturn(10L);
+	@Test
+	void tendenciasUsanLosComentariosSiTodoLoDemasEmpata() {
 
-		when(valoracionRepository.countByObraId(2L)).thenReturn(10L);
+		when(obraRepository.findByTipo(TipoObra.LIBRO)).thenReturn(List.of(libro(1L, "A"), libro(2L, "B")));
+		when(valoracionRepository.contarPorObra()).thenReturn(List.of(new Object[] { 1L, 3L }, new Object[] { 2L, 3L }));
+		when(resenaRepository.contarPorObra()).thenReturn(List.of(new Object[] { 1L, 1L }, new Object[] { 2L, 1L }));
+		when(comentarioResenaRepository.contarPorObra())
+				.thenReturn(List.of(new Object[] { 1L, 0L }, new Object[] { 2L, 7L }));
 
-		when(resenaRepository.countByObraId(1L)).thenReturn(5L);
+		assertEquals("B", tendenciasDe(TipoObra.LIBRO).get(0).getTitulo());
+	}
 
-		when(resenaRepository.countByObraId(2L)).thenReturn(2L);
+	@Test
+	void tendenciasPonenLasMasValoradasPrimeroYAunLasQueNoTienenValoraciones() {
 
-		when(resenaRepository.findByObraId(1L)).thenReturn(List.of());
+		when(obraRepository.findByTipo(TipoObra.LIBRO))
+				.thenReturn(List.of(libro(1L, "Sin datos"), libro(2L, "Popular"), libro(3L, "Normal")));
+		when(valoracionRepository.contarPorObra()).thenReturn(List.of(new Object[] { 2L, 9L }, new Object[] { 3L, 4L }));
 
-		when(resenaRepository.findByObraId(2L)).thenReturn(List.of());
+		List<SearchResultDTO> obras = tendenciasDe(TipoObra.LIBRO);
 
-		List<EstanteResponse> estantes = estanteService.obtenerEstantes(TipoObra.LIBRO);
+		assertEquals(List.of("Popular", "Normal", "Sin datos"), obras.stream().map(SearchResultDTO::getTitulo).toList());
+	}
 
-		EstanteResponse tendencias = estantes.stream().filter(e -> e.getTitulo().contains("Tendencias")).findFirst()
-				.orElseThrow();
+	@Test
+	void tendenciasSeLimitanADiezObras() {
 
-		assertEquals("A", tendencias.getObras().get(0).getTitulo());
+		List<Obra> muchas = new java.util.ArrayList<>();
+		for (long i = 1; i <= 15; i++) {
+			muchas.add(libro(i, "Libro " + i));
+		}
+		when(obraRepository.findByTipo(TipoObra.LIBRO)).thenReturn(muchas);
+
+		assertEquals(10, tendenciasDe(TipoObra.LIBRO).size());
+	}
+
+	@Test
+	void tendenciasPidenLosTotalesEnConsultasAgrupadasYNoUnaPorObra() {
+
+		when(obraRepository.findByTipo(TipoObra.LIBRO)).thenReturn(List.of(libro(1L, "A"), libro(2L, "B")));
+
+		estanteService.obtenerEstantes(TipoObra.LIBRO);
+
+		verify(valoracionRepository, never()).countByObraId(anyLong());
+		verify(resenaRepository, never()).countByObraId(anyLong());
+		verify(resenaRepository, never()).findByObraId(anyLong());
+		verify(valoracionRepository).contarPorObra();
 	}
 }

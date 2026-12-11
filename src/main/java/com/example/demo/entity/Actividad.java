@@ -6,7 +6,8 @@ import java.time.LocalDateTime;
 import jakarta.persistence.*;
 
 @Entity
-@Table(name = "actividades")
+@Table(name = "actividades", indexes = {
+		@Index(name = "idx_actividades_usuario", columnList = "usuario_id") })
 public class Actividad {
 
     @Id

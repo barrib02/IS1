@@ -11,7 +11,9 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.JoinColumn;
 
 @Entity
-@Table(name = "obras")
+@Table(name = "obras", indexes = {
+		@Index(name = "idx_obras_tipo", columnList = "tipo"),
+		@Index(name = "idx_obras_autor", columnList = "autor_id") })
 public class Obra {
 
 	@Id

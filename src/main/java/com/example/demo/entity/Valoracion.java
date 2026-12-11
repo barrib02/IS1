@@ -2,13 +2,16 @@
 package com.example.demo.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 
 @Entity
-@Table(name = "valoraciones")
+@Table(name = "valoraciones", indexes = {
+		@Index(name = "idx_valoraciones_obra", columnList = "obra_id"),
+		@Index(name = "idx_valoraciones_usuario", columnList = "usuario_id") })
 public class Valoracion {
 
     @Id

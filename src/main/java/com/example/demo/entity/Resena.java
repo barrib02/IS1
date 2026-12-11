@@ -2,6 +2,7 @@
 package com.example.demo.entity;
 
 import jakarta.persistence.Entity;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.Id;
 import jakarta.persistence.GeneratedValue;
@@ -9,7 +10,9 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Column;
 
 @Entity
-@Table(name = "resenas")
+@Table(name = "resenas", indexes = {
+		@Index(name = "idx_resenas_obra", columnList = "obra_id"),
+		@Index(name = "idx_resenas_usuario", columnList = "usuario_id") })
 public class Resena {
 
     @Id

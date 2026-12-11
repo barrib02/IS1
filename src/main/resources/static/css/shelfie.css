@@ -72,6 +72,27 @@ a {
 	outline-offset: 2px;
 }
 
+/* Enlace "Saltar al contenido": oculto hasta que recibe el foco del teclado */
+.saltar {
+	position: absolute;
+	left: 8px;
+	top: -60px;
+	z-index: 1000;
+	padding: 10px 16px;
+	background: var(--ambar);
+	color: #000;
+	border-radius: 6px;
+	font-weight: 600;
+}
+
+.saltar:focus {
+	top: 8px;
+}
+
+main:focus {
+	outline: none;
+}
+
 /* Respeta a quien desactiva las animaciones en su sistema */
 @media ( prefers-reduced-motion : reduce) {
 	* {

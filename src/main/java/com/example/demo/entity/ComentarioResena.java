@@ -6,7 +6,8 @@ import jakarta.persistence.*;
 
 // Comentario que un usuario escribe sobre una reseña (H7.3).
 @Entity
-@Table(name = "comentarios_resena")
+@Table(name = "comentarios_resena", indexes = {
+		@Index(name = "idx_comentarios_resena", columnList = "resena_id") })
 public class ComentarioResena {
 
 	@Id

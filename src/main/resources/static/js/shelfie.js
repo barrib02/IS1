@@ -49,6 +49,16 @@
     };
 
     // Escapa texto antes de meterlo en innerHTML (evita inyección de HTML/JS).
+    // Para imágenes alojadas en Cloudinary pide una versión reducida (más ligera);
+    // el resto de direcciones (TMDB, Google Books...) se devuelven sin cambios.
+    Shelfie.imagenOptimizada = function(url, ancho) {
+        if (typeof url !== "string" || url.indexOf("res.cloudinary.com") === -1
+                || url.indexOf("/upload/") === -1 || url.indexOf("/upload/w_") !== -1) {
+            return url;
+        }
+        return url.replace("/upload/", "/upload/w_" + (ancho || 400) + ",c_limit,f_auto,q_auto/");
+    };
+
     Shelfie.esc = function(texto) {
         return String(texto == null ? "" : texto).replace(/[&<>"']/g, function(c) {
             return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
@@ -148,6 +158,18 @@
     Shelfie.montarNavbar = async function() {
         const barra = document.getElementById("navbar");
         if (!barra) { return; }
+
+        // Enlace para saltar la barra de navegación (solo visible al enfocarlo con el teclado).
+        const principal = document.querySelector("main");
+        if (principal && !document.querySelector(".saltar")) {
+            if (!principal.id) { principal.id = "contenido"; }
+            principal.setAttribute("tabindex", "-1");
+            const saltar = document.createElement("a");
+            saltar.className = "saltar";
+            saltar.href = "#" + principal.id;
+            saltar.textContent = "Saltar al contenido";
+            barra.parentNode.insertBefore(saltar, barra);
+        }
 
         barra.className = "navbar";
         barra.innerHTML =

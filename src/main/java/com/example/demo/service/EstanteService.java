@@ -1,6 +1,8 @@
 package com.example.demo.service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -422,39 +424,28 @@ public class EstanteService {
 		return dto;
 	}
 
+	// Las obras más populares: primero las más valoradas; si empatan, las que tienen
+	// más reseñas y, después, más comentarios. Los totales de cada obra se piden a la
+	// base de datos en tres consultas agrupadas (antes se hacían varias por cada obra).
 	private List<SearchResultDTO> obtenerTendencias(TipoObra tipo) {
 
-		return obraRepository.findAll().stream()
+		List<Obra> candidatas = tipo == null ? obraRepository.findAll() : obraRepository.findByTipo(tipo);
 
-				.filter(o -> tipo == null || o.getTipo() == tipo)
+		if (candidatas.isEmpty()) {
+			return List.of();
+		}
 
-				.sorted((a, b) -> {
+		Map<Long, Long> valoraciones = totalesPorObra(valoracionRepository.contarPorObra());
+		Map<Long, Long> resenas = totalesPorObra(resenaRepository.contarPorObra());
+		Map<Long, Long> comentarios = totalesPorObra(comentarioRepository.contarPorObra());
 
-					long valoracionesA = valoracionRepository.countByObraId(a.getId());
+		return candidatas.stream()
 
-					long valoracionesB = valoracionRepository.countByObraId(b.getId());
-
-					if (valoracionesA != valoracionesB) {
-
-						return Long.compare(valoracionesB, valoracionesA);
-					}
-
-					long resenasA = resenaRepository.countByObraId(a.getId());
-
-					long resenasB = resenaRepository.countByObraId(b.getId());
-
-					if (resenasA != resenasB) {
-
-						return Long.compare(resenasB, resenasA);
-					}
-
-					long comentariosA = comentariosTotales(a.getId());
-
-					long comentariosB = comentariosTotales(b.getId());
-
-					return Long.compare(comentariosB, comentariosA);
-
-				})
+				.sorted(Comparator.comparingLong((Obra o) -> valoraciones.getOrDefault(o.getId(), 0L)).reversed()
+						.thenComparing(Comparator
+								.comparingLong((Obra o) -> resenas.getOrDefault(o.getId(), 0L)).reversed())
+						.thenComparing(Comparator
+								.comparingLong((Obra o) -> comentarios.getOrDefault(o.getId(), 0L)).reversed()))
 
 				.limit(POR_ESTANTE)
 
@@ -463,12 +454,15 @@ public class EstanteService {
 				.toList();
 	}
 
-	private long comentariosTotales(Long obraId) {
+	// Convierte las filas [obraId, total] de una consulta agrupada en un mapa.
+	private Map<Long, Long> totalesPorObra(List<Object[]> filas) {
 
-		return resenaRepository.findByObraId(obraId).stream().mapToLong(r ->
+		Map<Long, Long> totales = new HashMap<>();
 
-		comentarioRepository.countByResenaId(r.getId())
+		for (Object[] fila : filas) {
+			totales.put(((Number) fila[0]).longValue(), ((Number) fila[1]).longValue());
+		}
 
-		).sum();
+		return totales;
 	}
 }
