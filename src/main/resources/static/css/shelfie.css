@@ -1085,4 +1085,12 @@ dialog::backdrop {
 	cursor: pointer;
 	font-size: 20px;
 	touch-action: none;
+	
+	.barra-nivel { height: 12px; border-radius: 6px; background: var(--borde); overflow: hidden; margin: 8px 0; }
+	.barra-nivel > span { display: block; height: 100%; background: var(--verde); transition: width .3s; }
+	.rejilla-logros { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+	.logro { border: 1px solid var(--borde); border-radius: 8px; padding: 12px; background: var(--superficie); }
+	.logro.bloqueado { opacity: .55; }
+	.logro .icono { font-size: 1.8rem; }
+
 }

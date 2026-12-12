@@ -3,8 +3,11 @@ package com.example.demo.controller;
 import java.util.List;
 import com.example.demo.dto.FavoritoResponse;
 import com.example.demo.dto.ListaResponse;
+import com.example.demo.dto.NivelResponse;
 import com.example.demo.service.FavoritoService;
 import com.example.demo.service.ListaService;
+import com.example.demo.service.NivelService;
+
 import java.util.Map;
 
 import org.springframework.http.HttpStatus;
@@ -24,9 +27,13 @@ public class SocialController {
 	private final SocialService social;
 	private final FavoritoService favoritoService;
 	private final ListaService listaService;
-
+	
 	@Autowired
 	private InsigniaService insigniaService;
+	
+	@Autowired
+	private NivelService nivelService;
+
 	
 	
 	public SocialController(SocialService social, FavoritoService favoritoService, ListaService listaService) {
@@ -69,6 +76,12 @@ public class SocialController {
 	public List<InsigniaResponse> insigniasDe(@PathVariable Long id, Authentication auth) {
 		social.comprobarAcceso(auth.getName(), id);
 		return insigniaService.insigniasDeUsuario(id);
+	}
+
+	@GetMapping("/vista-usuario/{id}/nivel")
+	public NivelResponse nivelDe(@PathVariable Long id, Authentication auth) {
+		social.comprobarAcceso(auth.getName(), id);
+		return nivelService.nivelDe(id);
 	}
 	
 	// ----- Seguir / dejar de seguir -----

@@ -8,6 +8,7 @@ import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.beans.factory.annotation.Autowired;
 
 import com.example.demo.dto.ListaConObraResponse;
 import com.example.demo.dto.ListaDetalleResponse;
@@ -31,6 +32,8 @@ public class ListaService {
 	private final ObraRepository obraRepository;
 	private final PerfilService perfilService;
 	private final UsuarioRepository usuarioRepository;
+	@Autowired
+	private ActividadService actividadService;
 
 	public ListaService(ListaRepository listaRepository, ListaObraRepository listaObraRepository,
 			ObraRepository obraRepository, PerfilService perfilService, UsuarioRepository usuarioRepository) {
@@ -55,6 +58,9 @@ public class ListaService {
 
 		lista = listaRepository.save(lista);
 
+		actividadService.registrarActividad(usuario.getId(), null, "LISTA",
+				"Ha creado la lista \"" + nombreLimpio + "\"", String.valueOf(lista.getId()));
+
 		return convertir(lista);
 	}
 
@@ -67,8 +73,9 @@ public class ListaService {
 		return listaRepository.findByUsuarioId(usuario.getId()).stream().map(this::convertir)
 				.collect(Collectors.toList());
 	}
-	
-	// Solo las listas públicas de un usuario. El control de acceso se hace en SocialController.
+
+	// Solo las listas públicas de un usuario. El control de acceso se hace en
+	// SocialController.
 	@Transactional(readOnly = true)
 	public List<ListaResponse> listasPublicasDeUsuario(Long usuarioId) {
 
@@ -105,7 +112,7 @@ public class ListaService {
 
 			dto.setFuenteApi(obra.getFuenteApi());
 			dto.setIdExterno(obra.getIdExterno());
-			dto.setImagenUrl(obra.getImagenUrl());   // ← NUEVA: sin esto la lista no recibe la portada
+			dto.setImagenUrl(obra.getImagenUrl()); // ← NUEVA: sin esto la lista no recibe la portada
 
 			obras.add(dto);
 		}

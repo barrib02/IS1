@@ -68,6 +68,8 @@ class ListaServiceTest {
 		when(perfilService.obtenerUsuarioPorEmail("alba@test.com")).thenReturn(yo);
 		when(usuarioRepository.findById(1L)).thenReturn(Optional.of(yo));
 		when(usuarioRepository.findById(2L)).thenReturn(Optional.of(otro));
+		
+		ReflectionTestUtils.setField(service, "actividadService", mock(ActividadService.class));
 	}
 
 	private Usuario usuario(Long id, String nombre) {

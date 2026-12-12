@@ -25,6 +25,11 @@ public class CuentaService {
 	private final EstadoUsuarioObraRepository estadoRepository;
 	private final NotificacionRepository notificacionRepository;
 	private final ObraRepository obraRepository;
+	@Autowired
+	private PuntosUsuarioRepository puntosRepository;
+
+	@Autowired
+	private LogroUsuarioRepository logroRepository;
 
 	@Autowired
 	private InsigniaUsuarioRepository insigniaRepository;
@@ -79,6 +84,8 @@ public class CuentaService {
 		insigniaRepository.deleteByUsuarioId(id);
 		preferenciasRepository.deleteByUsuarioId(id);
 		obraRepository.desvincularAutor(id);
+		puntosRepository.deleteByUsuarioId(id);
+		logroRepository.deleteByUsuarioId(id);
 
 		usuarioRepository.delete(usuario);
 	}

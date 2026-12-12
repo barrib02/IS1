@@ -7,6 +7,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Lock;
 import jakarta.persistence.LockModeType;
 import com.example.demo.entity.Usuario;
+import com.example.demo.entity.RolUsuario;
 import java.util.List;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.Query;
@@ -53,4 +54,15 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 			@Param("emailActual") String emailActual,
 			@Param("visibles") List<PrivacidadPerfil> visibles,
 			Pageable pageable);
+	
+	List<Usuario> findByRolOrderByNombreAsc(RolUsuario rol);
+
+	// Búsqueda para nombrar moderadores (sin los filtros de privacidad del buscador normal).
+	@Query("""
+			SELECT u FROM Usuario u
+			WHERE LOWER(u.nombre) LIKE LOWER(CONCAT('%', :texto, '%'))
+			  AND u.emailVerificado = true
+			ORDER BY u.nombre
+			""")
+	List<Usuario> buscarParaModeracion(@Param("texto") String texto, Pageable pageable);
 }

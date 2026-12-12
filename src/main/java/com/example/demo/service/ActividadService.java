@@ -3,6 +3,7 @@ package com.example.demo.service;
 
 import java.util.List;
 
+
 import org.springframework.stereotype.Service;
 
 import java.util.Map;
@@ -14,6 +15,10 @@ import com.example.demo.entity.Obra;
 import com.example.demo.repository.ObraRepository;
 import com.example.demo.entity.Actividad;
 import com.example.demo.repository.ActividadRepository;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
+import com.example.demo.event.ActividadRegistrada;
 
 @Service
 public class ActividadService {
@@ -28,13 +33,24 @@ public class ActividadService {
 	}
 
 	// Registrar una nueva actividad del usuario.
+
+	@Autowired(required = false)
+	private ApplicationEventPublisher publisher;
+
+	// Mantiene la firma de siempre (los demás servicios no cambian).
 	public Actividad registrarActividad(Long usuarioId, Long obraId, String tipo, String descripcion) {
-
-		Actividad actividad = new Actividad(usuarioId, obraId, tipo, descripcion);
-
-		return actividadRepository.save(actividad);
+		return registrarActividad(usuarioId, obraId, tipo, descripcion, obraId == null ? null : String.valueOf(obraId));
 	}
 
+	// Nueva: permite indicar sobre qué es la acción (p. ej. el id de una lista).
+	public Actividad registrarActividad(Long usuarioId, Long obraId, String tipo, String descripcion,
+			String referencia) {
+		Actividad actividad = actividadRepository.save(new Actividad(usuarioId, obraId, tipo, descripcion));
+		if (publisher != null) {
+			publisher.publishEvent(new ActividadRegistrada(usuarioId, obraId, tipo, referencia));
+		}
+		return actividad;
+	}
 	// Consultar las actividades de un usuario,
 	// ordenadas de más reciente a más antigua.
 	public List<Actividad> obtenerActividadReciente(Long usuarioId) {

@@ -23,9 +23,11 @@ import com.example.demo.repository.FavoritoRepository;
 import com.example.demo.repository.InsigniaUsuarioRepository;
 import com.example.demo.repository.ListaObraRepository;
 import com.example.demo.repository.ListaRepository;
+import com.example.demo.repository.LogroUsuarioRepository;
 import com.example.demo.repository.NotificacionRepository;
 import com.example.demo.repository.ObraRepository;
 import com.example.demo.repository.PreferenciasNotificacionRepository;
+import com.example.demo.repository.PuntosUsuarioRepository;
 import com.example.demo.repository.ResenaRepository;
 import com.example.demo.repository.UsuarioRepository;
 import com.example.demo.repository.ValoracionRepository;
@@ -53,6 +55,8 @@ class CuentaServiceTest {
 	private ObraRepository obraRepository;
 	private InsigniaUsuarioRepository insigniaRepository;
 	private PreferenciasNotificacionRepository preferenciasRepository;
+	private PuntosUsuarioRepository puntosRepository;
+	private LogroUsuarioRepository logroRepository;
 
 	private CuentaService service;
 	private Usuario usuario;
@@ -81,6 +85,8 @@ class CuentaServiceTest {
 		// Estos dos repositorios se inyectan con @Autowired en un campo.
 		ReflectionTestUtils.setField(service, "insigniaRepository", insigniaRepository);
 		ReflectionTestUtils.setField(service, "preferenciasRepository", preferenciasRepository);
+		ReflectionTestUtils.setField(service, "puntosRepository", puntosRepository);
+		ReflectionTestUtils.setField(service, "logroRepository", logroRepository);
 
 		usuario = mock(Usuario.class);
 		when(usuario.getId()).thenReturn(1L);
@@ -108,6 +114,8 @@ class CuentaServiceTest {
 		verify(insigniaRepository).deleteByUsuarioId(1L);
 		verify(preferenciasRepository).deleteByUsuarioId(1L);
 		verify(obraRepository).desvincularAutor(1L);
+		verify(puntosRepository).deleteByUsuarioId(1L);
+		verify(logroRepository).deleteByUsuarioId(1L);
 		verify(usuarioRepository).delete(usuario);
 	}
 
