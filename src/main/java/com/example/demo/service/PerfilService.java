@@ -170,6 +170,12 @@ public class PerfilService {
 		}
 
 		Usuario usuario = obtenerUsuarioPorEmail(email);
+
+		// H4.6 - El nombre debe estar disponible (el propio nombre actual sí vale).
+		if (usuarioRepository.existsByNombreIgnoreCaseAndIdNot(limpio, usuario.getId())) {
+			throw new IllegalArgumentException("El nombre de usuario no está disponible");
+		}
+
 		usuario.setNombre(limpio);
 		usuarioRepository.save(usuario);
 

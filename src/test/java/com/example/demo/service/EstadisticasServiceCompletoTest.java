@@ -84,7 +84,7 @@ class EstadisticasServiceCompletoTest {
 		assertEquals(0, r.getLibrosLeidos());
 		assertEquals(4, r.getSeriesCompletadas());
 		assertEquals(2, r.getVideojuegosCompletados());
-		assertEquals(5, r.getGenerosFavoritos().size());
+		assertEquals(3, r.getGenerosFavoritos().size());
 		assertEquals(10, r.getGenerosFavoritos().get(0).getTotal());
 	}
 

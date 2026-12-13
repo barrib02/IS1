@@ -27,7 +27,7 @@ import com.example.demo.repository.EstadoUsuarioObraRepository;
 @Service
 public class EstadisticasService {
 
-	private static final int MAX_GENEROS = 5;
+	private static final int MAX_GENEROS = 3;
 
 	private final EstadoUsuarioObraRepository repository;
 	private final PerfilService perfilService;

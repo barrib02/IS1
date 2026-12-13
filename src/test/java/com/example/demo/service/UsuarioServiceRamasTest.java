@@ -64,6 +64,18 @@ class UsuarioServiceRamasTest {
 	}
 
 	@Test
+	void unNombreDeUsuarioOcupadoSeRechaza() {
+		when(repo.existsByEmail("a@a.com")).thenReturn(false);
+		when(repo.existsByNombreIgnoreCase("Ana")).thenReturn(true);
+
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> servicio.registrar(" Ana ", "a@a.com", "12345678"));
+
+		assertEquals("El nombre de usuario no está disponible", e.getMessage());
+		verify(repo, never()).save(any());
+	}
+
+	@Test
 	void unaContrasenaDeOchoCaracteresSeAcepta() {
 		when(repo.existsByEmail("a@a.com")).thenReturn(false);
 		when(encoder.encode("12345678")).thenReturn("hash");

@@ -3,6 +3,7 @@ package com.example.demo.controller;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
@@ -139,6 +140,34 @@ class AuthControllerTest {
 		assertEquals(HttpStatus.OK, r.getStatusCode());
 		assertEquals("alba@test.com", SecurityContextHolder.getContext().getAuthentication().getName());
 		verify(repositorioContexto).saveContext(any(), any(), any());
+	}
+
+	@Test
+	void conRecordarmeLaSesionDura30DiasYLaCookieEsPersistente() {
+		when(usuarioService.login("alba@test.com", "12345678")).thenReturn(true);
+		MockHttpServletRequest http = new MockHttpServletRequest();
+		MockHttpServletResponse respuesta = new MockHttpServletResponse();
+		LoginRequest peticion = login("12345678");
+		peticion.setRecordar(true);
+
+		controller.login(peticion, http, respuesta);
+
+		assertEquals(30 * 24 * 60 * 60, http.getSession().getMaxInactiveInterval());
+		String cookie = respuesta.getHeader("Set-Cookie");
+		assertNotNull(cookie);
+		assertTrue(cookie.contains("JSESSIONID="));
+		assertTrue(cookie.contains("Max-Age=" + 30 * 24 * 60 * 60));
+		assertTrue(cookie.contains("HttpOnly"));
+	}
+
+	@Test
+	void sinRecordarmeNoSeCreaUnaCookiePersistente() {
+		when(usuarioService.login("alba@test.com", "12345678")).thenReturn(true);
+		MockHttpServletResponse respuesta = new MockHttpServletResponse();
+
+		controller.login(login("12345678"), new MockHttpServletRequest(), respuesta);
+
+		assertNull(respuesta.getHeader("Set-Cookie"));
 	}
 
 	@Test

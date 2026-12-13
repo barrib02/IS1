@@ -44,6 +44,11 @@ public class UsuarioService {
 			throw new IllegalArgumentException("El email ya existe");
 		}
 
+		// H4.6 - El nombre de usuario debe ser único.
+		if (nombre != null && usuarioRepository.existsByNombreIgnoreCase(nombre.trim())) {
+			throw new IllegalArgumentException("El nombre de usuario no está disponible");
+		}
+
 		// Ciframos la contraseña antes de guardarla.
 		String passwordCifrada = encoder.encode(password);
 

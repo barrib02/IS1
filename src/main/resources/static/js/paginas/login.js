@@ -5,7 +5,8 @@ document.getElementById("formLogin").addEventListener("submit", async function (
 
 	const credenciales = {
 		email: document.getElementById("email").value,
-		password: document.getElementById("password").value
+		password: document.getElementById("password").value,
+		recordar: document.getElementById("recordar").checked
 	};
 
 	try {

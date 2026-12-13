@@ -256,6 +256,21 @@ class PerfilServiceTest {
 	}
 
 	@Test
+	void actualizarNombre_ocupadoLanzaError() {
+		UsuarioRepository repo = mock(UsuarioRepository.class);
+		PerfilService service = new PerfilService(repo, mock(CloudinaryService.class));
+		Usuario usuario = new Usuario();
+		when(repo.findByEmail("a@a.com")).thenReturn(Optional.of(usuario));
+		when(repo.existsByNombreIgnoreCaseAndIdNot(eq("Kevin"), any())).thenReturn(true);
+
+		IllegalArgumentException e = assertThrows(IllegalArgumentException.class,
+				() -> service.actualizarNombre("a@a.com", " Kevin "));
+
+		assertEquals("El nombre de usuario no está disponible", e.getMessage());
+		verify(repo, never()).save(any(Usuario.class));
+	}
+
+	@Test
 	void actualizarNombre_vacioLanzaError() {
 		UsuarioRepository repo = mock(UsuarioRepository.class);
 		PerfilService service = new PerfilService(repo, mock(CloudinaryService.class));

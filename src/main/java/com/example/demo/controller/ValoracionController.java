@@ -8,7 +8,11 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.http.ResponseEntity;
 import java.util.List;
 
+import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import com.example.demo.service.PerfilService;
 
 @RestController
 @RequestMapping("/api/valoraciones")
@@ -16,8 +20,28 @@ public class ValoracionController {
 
 	private final ValoracionService valoracionService;
 
-	public ValoracionController(ValoracionService valoracionService) {
+	private final PerfilService perfilService;
+
+	public ValoracionController(ValoracionService valoracionService, PerfilService perfilService) {
 		this.valoracionService = valoracionService;
+		this.perfilService = perfilService;
+	}
+
+	// Id del usuario autenticado
+	private Long usuarioActual(Authentication auth) {
+		if (auth == null) {
+			throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "Debes iniciar sesión");
+		}
+		return perfilService.obtenerUsuarioPorEmail(auth.getName()).getId();
+	}
+
+	// Solo el autor puede modificar o eliminar su valoración
+	private void exigirAutor(Long id, Authentication auth) {
+		Long actual = usuarioActual(auth);
+		Valoracion v = valoracionService.obtenerValoracion(id);
+		if (v.getUsuarioId() == null || !v.getUsuarioId().equals(actual)) {
+			throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Solo puedes modificar tus propias valoraciones");
+		}
 	}
 
 	// Buscar la valoración más reciente de una obra
@@ -28,7 +52,8 @@ public class ValoracionController {
 
 	// Crear valoración
 	@PostMapping
-	public Valoracion crearValoracion(@RequestBody Valoracion valoracion) {
+	public Valoracion crearValoracion(@RequestBody Valoracion valoracion, Authentication auth) {
+		valoracion.setUsuarioId(usuarioActual(auth));
 		return valoracionService.crearValoracion(valoracion);
 	}
 
@@ -40,7 +65,9 @@ public class ValoracionController {
 
 	// Editar valoración
 	@PutMapping("/{id}")
-	public Valoracion editarValoracion(@PathVariable Long id, @RequestBody Valoracion valoracion) {
+	public Valoracion editarValoracion(@PathVariable Long id, @RequestBody Valoracion valoracion,
+			Authentication auth) {
+		exigirAutor(id, auth);
 
 		return valoracionService.editarValoracion(id, valoracion.getPuntuacion());
 	}
@@ -52,7 +79,8 @@ public class ValoracionController {
 	}
 
 	@DeleteMapping("/{id}")
-	public ResponseEntity<Void> eliminarValoracion(@PathVariable Long id) {
+	public ResponseEntity<Void> eliminarValoracion(@PathVariable Long id, Authentication auth) {
+		exigirAutor(id, auth);
 		valoracionService.eliminarValoracion(id);
 		return ResponseEntity.noContent().build();
 	}

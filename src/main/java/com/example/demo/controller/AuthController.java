@@ -2,7 +2,11 @@
 package com.example.demo.controller;
 
 // Imports para crear los endpoints y devolver respuestas HTTP
+import java.time.Duration;
+
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseCookie;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -29,6 +33,9 @@ import com.example.demo.service.UsuarioService;
 @RestController
 @RequestMapping("/api/auth")
 public class AuthController {
+
+    // H6.2 - Duración de la sesión cuando se marca "Recordarme"
+    private static final int DIAS_RECORDAR = 30;
 
     private final UsuarioService usuarioService;
     private final SecurityContextRepository securityContextRepository;
@@ -151,6 +158,21 @@ public class AuthController {
                 httpRequest,
                 httpResponse
         );
+
+        // "Recordarme": sesión de 30 días y cookie persistente.
+        // Sin marcar, la sesión dura lo normal y la cookie se borra al cerrar el navegador.
+        if (request.isRecordar()) {
+            HttpSession sesion = httpRequest.getSession();
+            sesion.setMaxInactiveInterval(DIAS_RECORDAR * 24 * 60 * 60);
+
+            ResponseCookie cookie = ResponseCookie.from("JSESSIONID", sesion.getId())
+                    .path("/")
+                    .httpOnly(true)
+                    .sameSite("Lax")
+                    .maxAge(Duration.ofDays(DIAS_RECORDAR))
+                    .build();
+            httpResponse.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
+        }
 
         return ResponseEntity.ok("Inicio de sesión correcto");
     }

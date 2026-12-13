@@ -2,7 +2,7 @@
 
 ## 1. Qué hay
 
-- **81 clases de prueba** en `src/test/java/com/example/demo` y **876 casos** (`@Test`).
+- **82 clases de prueba** en `src/test/java/com/example/demo` y **895 casos** (`@Test`).
 - Organización: la misma estructura de paquetes que el código, para que cada clase de prueba esté junto a la que prueba (como pide el tema de teoría).
 
 | Paquete | Qué prueba |
@@ -29,7 +29,7 @@
 
 - Las pruebas de integración son pocas: la comunicación real entre el frontend, la API y la base de datos se comprueba sobre todo a mano (riesgos R2 y R6 de [Gestión de riesgos](https://github.com/barrib02/IS1/wiki/Gesti%C3%B3n-de-riesgos)).
 - No hay pruebas automáticas del frontend.
-- La cobertura se mide con JaCoCo: tras `mvnw clean test` el informe queda en `target/site/jacoco/index.html`. Medición del 13/12/2026 con las 876 pruebas actuales: **80 % de instrucciones, 81 % de líneas, 79 % de métodos y 67 % de ramas**. En la primera medición (677 pruebas) eran 68 %, 72 %, 69 % y 56 %.
+- La cobertura se mide con JaCoCo: tras `mvnw clean test` el informe queda en `target/site/jacoco/index.html`. Medición del 13/12/2026 con 876 pruebas (las 895 actuales, con las de propiedad de valoraciones y reseñas, nombre único, "recordarme" y obras destacadas, se ejecutan en verde): **80 % de instrucciones, 81 % de líneas, 79 % de métodos y 67 % de ramas**. En la primera medición (677 pruebas) eran 68 %, 72 %, 69 % y 56 %.
 
 | Paquete | Instrucciones | Ramas |
 |---|---|---|

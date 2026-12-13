@@ -1,6 +1,8 @@
 package com.example.demo.service;
 
 import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -51,10 +53,20 @@ public class CreadorService {
 				obras, destacadas);
 	}
 
-	// Devuelve las 3 primeras obras del creador
+	// H3.2 - Las 3 obras más relevantes del creador: las más valoradas por los usuarios.
+	// A igualdad de valoraciones, la más antigua primero (orden estable por año).
 	public List<SearchResultDTO> obtenerDestacadas(Long creadorId) {
-		return obraRepository.findByCreadorIdOrderByAnioAsc(creadorId).stream().limit(3)
-				.map(o -> new SearchResultDTO(o.getId(), o.getTitulo(), o.getTipo().name())).toList();
+		Map<Long, Long> valoraciones = new HashMap<>();
+		List<Object[]> filas = obraRepository.contarValoracionesDeObrasDelCreador(creadorId);
+		if (filas != null) {
+			for (Object[] fila : filas) {
+				valoraciones.put((Long) fila[0], ((Number) fila[1]).longValue());
+			}
+		}
+
+		return obraRepository.findByCreadorIdOrderByAnioAsc(creadorId).stream()
+				.sorted(Comparator.comparingLong((Obra o) -> valoraciones.getOrDefault(o.getId(), 0L)).reversed())
+				.limit(3).map(o -> new SearchResultDTO(o.getId(), o.getTitulo(), o.getTipo().name())).toList();
 	}
 
 	// H3.3 - Creadores relacionados: dos creadores lo están si sus obras

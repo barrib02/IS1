@@ -58,6 +58,11 @@ public class ResenaService {
 		return guardada;
 	}
 
+	// Consultar una reseña por su id
+	public Resena obtenerResena(Long id) {
+		return resenaRepository.findById(id).orElseThrow(() -> new IllegalArgumentException("Reseña no encontrada"));
+	}
+
 	// Eliminar una reseña
 	public void eliminarResena(Long id) {
 		if (!resenaRepository.existsById(id)) {

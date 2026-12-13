@@ -31,6 +31,11 @@ public interface ObraRepository extends JpaRepository<Obra, Long> {
 	// Devuelve las obras de un creador ordenadas por año
 	List<Obra> findByCreadorIdOrderByAnioAsc(Long creadorId);
 
+	// H3.2 - Relevancia de las obras de un creador: [obraId, nº de valoraciones]
+	@Query("SELECT v.obraId, COUNT(v) FROM Valoracion v WHERE v.obraId IN "
+			+ "(SELECT o.id FROM Obra o WHERE o.creador.id = :creadorId) GROUP BY v.obraId")
+	List<Object[]> contarValoracionesDeObrasDelCreador(@Param("creadorId") Long creadorId);
+
 	// ---------- NUEVO (Sprint 5: rendimiento) ----------
 
 	// Versiones con Pageable: la base de datos solo devuelve las filas pedidas

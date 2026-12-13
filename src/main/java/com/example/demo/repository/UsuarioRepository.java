@@ -24,6 +24,11 @@ public interface UsuarioRepository extends JpaRepository<Usuario, Long> {
 	// Evita que dos usuarios tengan el mismo email.
 	boolean existsByEmail(String email);
 
+	// H4.6 - Nombre de usuario único (sin distinguir mayúsculas)
+	boolean existsByNombreIgnoreCase(String nombre);
+
+	boolean existsByNombreIgnoreCaseAndIdNot(String nombre, Long id);
+
 	// H6.1 - Buscar un usuario por su token de verificación.
 	// Permitirá activar la cuenta al pulsar el enlace del correo.
 	Optional<Usuario> findByTokenVerificacion(String tokenVerificacion);
