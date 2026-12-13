@@ -77,6 +77,8 @@ class CuentaServiceTest {
 		obraRepository = mock(ObraRepository.class);
 		insigniaRepository = mock(InsigniaUsuarioRepository.class);
 		preferenciasRepository = mock(PreferenciasNotificacionRepository.class);
+		puntosRepository = mock(PuntosUsuarioRepository.class);
+		logroRepository = mock(LogroUsuarioRepository.class);
 
 		service = new CuentaService(perfilService, usuarioRepository, encoder, favoritoRepository, listaRepository,
 				listaObraRepository, valoracionRepository, resenaRepository, actividadRepository, estadoRepository,

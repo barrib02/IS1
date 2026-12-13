@@ -268,6 +268,10 @@
 				enlaceUsuarios.href ="/moderar-usuarios.html";
 				enlaceUsuarios.textContent = "Sanciones";
 				barra.querySelector(".enlaces").appendChild(enlaceUsuarios);
+				const enlaceModeradores = document.createElement("a");
+				enlaceModeradores.href = "/moderadores.html";
+				enlaceModeradores.textContent = "Moderadores";
+				barra.querySelector(".enlaces").appendChild(enlaceModeradores);
             }
             const enlaceStats = document.createElement("a"); // Rev si es dentro del if anterior o no
             enlaceStats.href = "/estadisticas.html";

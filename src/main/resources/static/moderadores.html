@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gestionar moderadores</title>
+
+<link rel="stylesheet" href="/css/shelfie.css">
+
+<script src="/js/shelfie.js"></script>
+</head>
+
+<body>
+
+	<div id="navbar"></div>
+
+	<main class="contenedor">
+
+		<h1>Gestión de moderadores</h1>
+
+		<p id="msg" class="msg" role="status"></p>
+
+		<h2>Moderadores actuales</h2>
+		<div id="actuales"></div>
+
+		<h2>Nombrar un moderador</h2>
+		<p>
+			<label for="texto">Buscar usuario por nombre</label>
+			<input type="text" id="texto" placeholder="Al menos 2 letras">
+			<button type="button" class="btn" id="buscar">Buscar</button>
+		</p>
+		<div id="resultados"></div>
+
+	</main>
+
+	<script src="/js/paginas/moderadores.js"></script>
+
+</body>
+</html>

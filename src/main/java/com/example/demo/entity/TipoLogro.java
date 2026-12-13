@@ -1,26 +1,28 @@
 package com.example.demo.entity;
 
-// Definición de los logros (objetivos grandes, más difíciles que las insignias).
+// Definición de los logros. Miden cosas DISTINTAS de las insignias:
+// las insignias premian los primeros pasos y las cantidades pequeñas;
+// los logros premian la variedad, la constancia, la aportación a la comunidad y el reconocimiento de otros usuarios.
 public enum TipoLogro {
 
-	CRITICO_EXPERTO("Crítico experto", "Valora 50 obras.", "🎖️", Metrica.VALORACIONES, 50),
-	ESCRITOR_PROLIFICO("Escritor prolífico", "Escribe 25 reseñas.", "📖", Metrica.RESENAS, 25),
-	MARATONIANO("Maratoniano", "Completa 25 obras.", "🏅", Metrica.COMPLETADAS, 25),
-	BIBLIOFILO("Bibliófilo", "Lee 15 libros.", "📚", Metrica.LIBROS, 15),
-	CINEASTA("Cinéfilo de oro", "Ve 15 películas.", "🎞️", Metrica.PELICULAS, 15),
-	SERIEFILO_ORO("Seriéfilo de oro", "Completa 10 series.", "📺", Metrica.SERIES, 10),
-	JUGADOR_ORO("Jugador de oro", "Completa 10 videojuegos.", "🕹️", Metrica.VIDEOJUEGOS, 10),
-	CURADOR("Curador", "Crea 10 listas.", "🗂️", Metrica.LISTAS, 10),
+	TODOTERRENO("Todoterreno", "Completa al menos una obra de cada tipo: libro, película, serie y videojuego.", "🧭",
+			Metrica.TIPOS_COMPLETADOS, 4),
+	CONSTANTE_DE_VERDAD("Constancia", "Completa obras en 3 meses distintos.", "📅", Metrica.MESES_ACTIVOS, 3),
+	CRITERIO_PROPIO("Criterio propio", "Usa las 5 notas posibles al valorar obras.", "⚖️", Metrica.NOTAS_DISTINTAS, 5),
+	COLABORADOR("Colaborador", "Consigue que se validen 3 obras que hayas aportado.", "🤝", Metrica.OBRAS_APORTADAS, 3),
+	CURADOR("Curador", "Comparte 3 listas públicas.", "🗂️", Metrica.LISTAS_PUBLICAS, 3),
+	BIBLIOTECARIO("Bibliotecario", "Guarda 30 obras en tus listas.", "📚", Metrica.OBRAS_EN_LISTAS, 30),
+	POPULAR("Popular", "Recibe 15 «me gusta» en tus valoraciones.", "👍", Metrica.LIKES_RECIBIDOS, 15),
 	INFLUYENTE("Influyente", "Consigue 10 seguidores.", "🌟", Metrica.SEGUIDORES, 10),
-	CONVERSACION_ANIMADA("Conversación animada", "Escribe 25 comentarios.", "💬", Metrica.COMENTARIOS, 25),
-	ESTANTERIA_LLENA("Estantería llena", "Ocupa los 20 huecos de favoritos.", "❤️", Metrica.FAVORITOS, 20),
 	VETERANO("Veterano", "Alcanza el nivel 5.", "🛡️", Metrica.NIVEL, 5),
-	CAZAINSIGNIAS("Cazainsignias", "Consigue 10 insignias.", "🏆", Metrica.INSIGNIAS, 10);
+	LEYENDA("Leyenda", "Alcanza el nivel 10.", "👑", Metrica.NIVEL, 10),
+	CAZAINSIGNIAS("Cazainsignias", "Consigue 10 insignias.", "🏆", Metrica.INSIGNIAS, 10),
+	COMPLETISTA("Completista", "Consigue todas las insignias.", "💎", Metrica.INSIGNIAS, TipoInsignia.values().length);
 
 	// Qué se cuenta para conseguir cada logro.
 	public enum Metrica {
-		VALORACIONES, RESENAS, COMPLETADAS, LIBROS, PELICULAS, SERIES, VIDEOJUEGOS, LISTAS, SEGUIDORES, COMENTARIOS,
-		FAVORITOS, NIVEL, INSIGNIAS
+		TIPOS_COMPLETADOS, MESES_ACTIVOS, NOTAS_DISTINTAS, OBRAS_APORTADAS, LISTAS_PUBLICAS, OBRAS_EN_LISTAS,
+		LIKES_RECIBIDOS, SEGUIDORES, NIVEL, INSIGNIAS
 	}
 
 	private final String nombre;

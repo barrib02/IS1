@@ -1,6 +1,5 @@
 package com.example.demo.service;
 
-import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -68,11 +67,8 @@ public class NivelService {
 			return false;
 		}
 		String clave = accion.name() + ":" + referencia;
-		if (puntosRepository.existsByUsuarioIdAndClave(usuarioId, clave)) {
-			return false;
-		}
-		puntosRepository.save(new PuntosUsuario(usuarioId, clave, accion.getPuntos()));
-		return true;
+		// Lo decide la base de datos (ON CONFLICT DO NOTHING): sin carreras entre peticiones simultáneas.
+		return puntosRepository.insertarSiNoExiste(usuarioId, clave, accion.getPuntos()) > 0;
 	}
 
 	// Nivel de cualquier usuario (el control de acceso se hace en SocialController).
@@ -99,37 +95,33 @@ public class NivelService {
 	public void sincronizar(Long usuarioId) {
 		Set<String> existentes = puntosRepository.findByUsuarioId(usuarioId).stream().map(PuntosUsuario::getClave)
 				.collect(Collectors.toCollection(HashSet::new));
-		List<PuntosUsuario> nuevos = new ArrayList<>();
 
 		for (Valoracion v : valoracionRepository.findByUsuarioId(usuarioId)) {
-			anadir(nuevos, existentes, usuarioId, AccionPuntos.VALORACION, v.getObraId());
+			anadir(existentes, usuarioId, AccionPuntos.VALORACION, v.getObraId());
 		}
 		for (Resena r : resenaRepository.findByUsuarioId(usuarioId)) {
-			anadir(nuevos, existentes, usuarioId, AccionPuntos.RESENA, r.getObraId());
+			anadir(existentes, usuarioId, AccionPuntos.RESENA, r.getObraId());
 		}
 		for (Lista l : listaRepository.findByUsuarioId(usuarioId)) {
-			anadir(nuevos, existentes, usuarioId, AccionPuntos.LISTA, l.getId());
+			anadir(existentes, usuarioId, AccionPuntos.LISTA, l.getId());
 		}
 		for (EstadoUsuarioObra e : estadoRepository.findByUsuarioId(usuarioId)) {
-			anadir(nuevos, existentes, usuarioId, AccionPuntos.ESTADO, e.getObraId());
+			anadir(existentes, usuarioId, AccionPuntos.ESTADO, e.getObraId());
 			if (e.getEstado() == EstadoObra.COMPLETADA) {
-				anadir(nuevos, existentes, usuarioId, AccionPuntos.COMPLETADA, e.getObraId());
+				anadir(existentes, usuarioId, AccionPuntos.COMPLETADA, e.getObraId());
 			}
 		}
 
-		if (!nuevos.isEmpty()) {
-			puntosRepository.saveAll(nuevos);
-		}
 	}
 
-	private void anadir(List<PuntosUsuario> nuevos, Set<String> existentes, Long usuarioId, AccionPuntos accion,
+	private void anadir(Set<String> existentes, Long usuarioId, AccionPuntos accion,
 			Long referencia) {
 		if (referencia == null) {
 			return;
 		}
 		String clave = accion.name() + ":" + referencia;
 		if (existentes.add(clave)) {
-			nuevos.add(new PuntosUsuario(usuarioId, clave, accion.getPuntos()));
+			puntosRepository.insertarSiNoExiste(usuarioId, clave, accion.getPuntos());
 		}
 	}
 }

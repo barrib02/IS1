@@ -31,4 +31,11 @@ class TipoInsigniaTest {
 				.collect(Collectors.toSet()).size();
 		assertEquals(TipoInsignia.values().length, distintos);
 	}
+
+	@Test
+	void lasInsigniasPremianPrimerosPasosConMetasPequenas() {
+		for (TipoInsignia t : TipoInsignia.values()) {
+			assertTrue(t.getMeta() <= 5, t.name() + " pide demasiado para ser una insignia");
+		}
+	}
 }

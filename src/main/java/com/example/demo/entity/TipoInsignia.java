@@ -1,22 +1,24 @@
 package com.example.demo.entity;
 
-// Definición de las insignias y sus requisitos (14 insignias).
+// Definición de las insignias (14). Premian los primeros pasos y los hitos pequeños (como mucho 5 unidades)
+// para descubrir la aplicación. Los logros (TipoLogro) miden otras cosas: variedad, constancia,
+// aportación a la comunidad y reconocimiento de otros usuarios.
 public enum TipoInsignia {
 
 	PRIMERA_VALORACION("Primera valoración", "Valora una obra por primera vez.", "⭐", Metrica.VALORACIONES, 1),
-	CRITICO("Crítico", "Valora 10 obras.", "🌟", Metrica.VALORACIONES, 10),
+	CRITICO("Crítico", "Valora 5 obras.", "🌟", Metrica.VALORACIONES, 5),
 	PRIMERA_RESENA("Primera reseña", "Escribe tu primera reseña.", "📝", Metrica.RESENAS, 1),
-	ESCRITOR("Escritor", "Escribe 5 reseñas.", "✍️", Metrica.RESENAS, 5),
+	ESCRITOR("Escritor", "Escribe 3 reseñas.", "✍️", Metrica.RESENAS, 3),
 	PRIMERA_COMPLETADA("Misión cumplida", "Completa tu primera obra.", "✅", Metrica.COMPLETADAS, 1),
-	CONSTANTE("Constante", "Completa 10 obras.", "🏆", Metrica.COMPLETADAS, 10),
-	LECTOR("Lector", "Lee 5 libros.", "📚", Metrica.LIBROS, 5),
-	CINEFILO("Cinéfilo", "Ve 5 películas.", "🎬", Metrica.PELICULAS, 5),
-	SERIEFILO("Seriéfilo", "Completa 3 series.", "📺", Metrica.SERIES, 3),
-	JUGADOR("Jugador", "Completa 3 videojuegos.", "🎮", Metrica.VIDEOJUEGOS, 3),
-	COLECCIONISTA("Coleccionista", "Fija 5 obras como favoritas.", "❤️", Metrica.FAVORITOS, 5),
+	CONSTANTE("Constante", "Completa 5 obras.", "🏆", Metrica.COMPLETADAS, 5),
+	LECTOR("Lector", "Completa tu primer libro.", "📚", Metrica.LIBROS, 1),
+	CINEFILO("Cinéfilo", "Completa tu primera película.", "🎬", Metrica.PELICULAS, 1),
+	SERIEFILO("Seriéfilo", "Completa tu primera serie.", "📺", Metrica.SERIES, 1),
+	JUGADOR("Jugador", "Completa tu primer videojuego.", "🎮", Metrica.VIDEOJUEGOS, 1),
+	COLECCIONISTA("Coleccionista", "Fija tu primera obra favorita.", "❤️", Metrica.FAVORITOS, 1),
 	ORGANIZADO("Organizado", "Crea tu primera lista.", "📂", Metrica.LISTAS, 1),
 	CONVERSADOR("Conversador", "Comenta una reseña.", "💬", Metrica.COMENTARIOS, 1),
-	SOCIABLE("Sociable", "Sigue a 3 usuarios.", "🤝", Metrica.SEGUIDOS, 3);
+	SOCIABLE("Sociable", "Sigue a tu primer usuario.", "🤝", Metrica.SEGUIDOS, 1);
 
 	// Qué se cuenta para conseguir cada insignia.
 	public enum Metrica {

@@ -14,6 +14,8 @@ import com.example.demo.repository.EstadoUsuarioObraRepository;
 @Component
 public class PuntosListener {
 
+	private static final org.slf4j.Logger LOG = org.slf4j.LoggerFactory.getLogger(PuntosListener.class);
+
 	private final NivelService nivelService;
 	private final LogroService logroService;
 	private final EstadoUsuarioObraRepository estadoRepository;
@@ -43,7 +45,7 @@ public class PuntosListener {
 				logroService.evaluar(e.usuarioId());
 			}
 		} catch (RuntimeException error) {
-			System.err.println("No se han podido conceder los puntos: " + error.getClass().getSimpleName());
+			LOG.warn("No se han podido conceder los puntos al usuario {}", e.usuarioId(), error);
 		}
 	}
 
