@@ -162,7 +162,7 @@
         // Enlace para saltar la barra de navegación (solo visible al enfocarlo con el teclado).
         const principal = document.querySelector("main");
         if (principal && !document.querySelector(".saltar")) {
-            if (!principal.id) { principal.id = "contenido"; }
+            if (!principal.id) { principal.id = "contenido-principal"; }
             principal.setAttribute("tabindex", "-1");
             const saltar = document.createElement("a");
             saltar.className = "saltar";

@@ -1873,18 +1873,17 @@ async function cargarEpisodiosTmdb(capituloGuardado = null) {
 
                     div.innerHTML =
                         "<h3>"
-                        + "★".repeat(r.puntuacion)
+						// Antes:  + "★".repeat(r.puntuacion)
+						+ "★".repeat(r.puntuacion || 0)
                         + "</h3>"
                         + "<b>"
                         + Shelfie.esc(r.autor)                        + "</b>"
                         + "<p>"
                         + Shelfie.esc(r.texto)                        + "</p>"
-                        + "<button "
-                        + "class='btn-sec like-btn' "
-                        + "onclick='darLike(" + r.valoracionId + ")'>"
-                        + "❤️ "
-                        + r.likes
-                        + "</button>"
+						// Antes: el botón siempre
+						+ (r.valoracionId != null
+						    ? "<button class='btn-sec like-btn' onclick='darLike(" + r.valoracionId + ")'>❤️ " + r.likes + "</button>"
+						    : "")
                         + "<button "
                         + "class='btn' "
                         + "onclick='abrirComentarios("
